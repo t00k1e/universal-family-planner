@@ -155,18 +155,33 @@ function wt(r,di,t){const v=sim(r,di,t,ck(di));if(v.w==null)return null;return x
 function wxPen(r,di,t){if(S.set.wx===false||!WX[di])return 0;let p=0;if(OUT.has(r.id)&&rainAt(di,t)>=40)p+=60;if(WET.has(r.id)&&tempAt(di,t)<20)p+=40;return p}
 function wxStrip(di){if(!WX[di])return `<div class="wx"><p class="mute" style="margin:0;font-size:14px">${noFcText(di)}</p></div>`;const cells=[],td=isToday(di),nm=orlandoNow().min;for(let m=420;m<1320;m+=60){const r=rainAt(di,m),past=td&&m+60<=nm;cells.push(`<span class="wxc${past?' past':''}" title="${fmt(m)}: ${r}% chance of rain, ${tempAt(di,m)}°C"><b>${(m-420)%180===0?fmt(m):''}</b><i style="height:${Math.max(4,r*.6)}px;opacity:${.25+r/130}"></i><em>${r>=30?r+'%':tempAt(di,m)+'°'}</em></span>`)}const w=WX[di];return `<div class="wx">${nowBlock(di)}<div class="row" style="font-size:14px"><span>${td?'<span class="mute">Rest of today · </span>':''}<b>${restHL(di,w)[0]}°C</b> / ${restHL(di,w)[1]}°C · ${wxLbl(w)?wxLbl(w)+' · ':''}${w.storm?'showers '+fmt(w.storm[0])+'–'+fmt(w.storm[1])+', '+w.storm[2]+'% chance':'no showers expected'}${w.hi<20?' · cool day, water rides not advised':''}</span><span class="mute">Open-Meteo forecast${S.fc?', '+fcWhen():''}${navigator.onLine===false?' (saved)':''}</span></div><div class="wxs">${cells.join('')}</div></div>`}
 function down(r,di){const o=S.obs&&S.obs[di];if(!o)return null;const x=o.rd[r.id];return x&&x.closed?[o.at,o.at+45]:null}
+// ==== hprof:start
+// Historic waits: median (p50) per 15-minute slot from 7:30, logged from Queue-Times.com into Supabase.
+// Treated as a Moderate day and scaled by crowd level. Rides without a log use the older sample curve.
+const HP0=450,HPROF={"minion":[null,null,null,null,null,null,30,28,32,41,44,43,42,41,42,42,41,40,39,36,32,30,32,33,36,39,40,40,40,39,36,36,37,38,40,39,38,40,38,30,20,16,19,26,27,22,20,20,20,18,16,null,null,null,null,null,null,null],"spidey":[null,null,null,null,null,5,5,7,12,18,23,27,33,39,36,32,34,36,36,37,39,39,38,37,36,35,36,37,33,30,30,30,29,30,28,24,20,20,20,20,20,18,16,13,14,17,21,23,21,19,19,19,15,12,12,null,null,null],"cat":[null,null,null,null,null,5,5,5,5,6,9,12,15,17,20,23,24,21,19,20,19,16,16,19,22,21,20,22,22,17,12,11,14,16,15,17,21,18,13,11,8,8,10,11,12,12,12,11,10,9,12,15,16,14,12,null,null,null],"doom":[null,null,null,null,null,5,5,6,8,10,10,12,16,18,17,19,22,22,21,18,12,10,10,12,18,19,18,18,16,15,16,15,12,10,10,12,13,12,11,11,12,13,11,10,9,6,5,5,6,7,6,4,2,2,null,null,null,null],"ripsaw":[null,null,null,null,null,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,null,null,null],"hippo":[null,8,6,5,7,13,20,20,18,22,28,32,36,36,33,33,33,33,34,33,39,50,55,55,55,55,55,54,48,42,48,54,55,54,51,50,50,50,49,44,43,46,45,39,30,25,30,39,40,34,30,30,31,28,25,null,null,null],"fj":[null,null,10,10,11,14,15,14,12,14,16,16,16,16,18,20,26,30,29,28,28,26,23,20,24,34,36,32,27,28,31,32,29,25,21,19,16,19,26,29,27,25,21,16,15,15,15,15,15,15,15,15,14,12,null,null,null,null],"mib":[null,null,null,null,null,null,10,10,10,10,10,10,10,10,10,10,11,16,20,18,15,18,20,20,22,25,25,25,25,25,26,26,26,28,32,35,35,35,35,35,32,25,18,15,15,15,16,18,18,15,13,null,null,null,null,null,null,null],"barges":[null,null,null,null,null,null,null,null,null,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"mummy":[null,null,null,null,null,null,11,10,11,12,11,10,14,23,30,30,30,32,32,34,37,35,31,34,41,45,45,45,45,45,45,45,42,38,39,44,47,46,42,41,41,38,35,36,36,33,28,22,18,15,null,null,null,null,null,null,null,null],"hulk":[null,null,null,null,5,5,6,7,10,16,21,22,24,27,28,28,25,18,16,22,31,30,22,22,25,25,25,24,21,20,20,20,18,15,14,16,19,20,22,22,22,22,20,19,16,15,15,18,21,22,22,19,15,13,12,null,null,null],"simpsons":[null,null,null,null,null,null,10,10,10,10,10,10,10,10,10,12,13,14,16,19,21,19,16,16,19,20,20,20,21,24,25,26,29,29,25,22,20,18,16,15,15,15,15,15,15,15,15,15,15,15,15,null,null,null,null,null,null,null],"trans":[null,null,null,null,null,null,5,5,5,6,6,11,18,19,20,24,28,35,42,42,37,34,35,33,30,30,32,37,38,36,34,31,30,30,30,28,27,28,26,21,16,14,13,18,23,22,17,13,12,10,10,null,null,null,null,null,null,null],"gringotts":[null,null,null,null,null,null,15,15,15,18,22,26,32,33,27,25,27,27,26,30,38,38,38,41,45,48,48,49,50,53,56,58,60,56,52,64,84,89,72,50,39,39,40,42,49,49,39,30,26,21,15,null,null,null,null,null,null,null],"hwexp":[null,null,null,null,null,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,11,14,15,12,15,25,32,36,42,50,62,68,60,48,44,46,44,42,41,42,42,42,43,44,45,46,51,55,50,36,29,null,null,null,null,null,null,null],"kong":[null,null,null,null,null,5,5,5,5,5,5,6,9,11,16,28,38,39,35,29,22,21,24,28,34,39,40,38,30,23,19,18,20,21,17,16,28,31,21,13,10,8,7,6,5,5,7,9,9,8,10,11,10,10,10,null,null,null],"hagrid":[null,28,44,74,104,111,110,109,98,86,76,70,72,74,74,79,86,90,94,98,99,95,91,92,98,99,94,89,92,97,92,88,88,92,103,112,114,108,99,89,78,74,72,64,60,69,89,102,105,102,95,93,94,98,102,null,null,null],"velo":[null,5,8,12,15,15,18,22,26,29,30,30,28,22,24,31,38,44,46,45,50,65,82,90,88,80,72,65,55,50,48,44,42,44,45,46,51,61,65,56,48,42,41,48,54,59,80,104,95,70,62,64,62,60,60,null,null,null],"villain":[null,null,null,null,null,5,5,5,5,5,5,5,5,6,7,8,9,8,6,7,8,8,10,9,6,5,5,6,7,7,6,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,null,null,null,null,null,null,null],"mario":[null,null,8,9,12,15,15,15,15,22,45,67,76,84,92,96,98,98,95,92,87,77,65,60,61,62,58,49,49,59,69,72,72,74,78,77,68,57,58,64,64,60,54,49,49,48,44,41,35,28,28,30,28,28,null,null,null,null],"minecart":[null,null,null,100,106,94,65,56,62,68,74,79,80,83,90,100,110,115,115,121,126,124,125,126,125,121,114,99,80,76,92,112,115,110,109,108,107,104,99,96,95,95,95,92,85,81,78,67,52,56,81,94,90,86,87,null,null,null],"ministry":[null,null,75,98,115,null,70,82,79,60,60,71,75,75,70,61,58,64,76,89,102,109,102,95,96,96,95,98,105,110,107,100,90,83,78,75,80,90,97,94,84,73,65,62,58,55,50,39,35,38,49,62,53,36,28,null,null,null],"carousel":[null,null,null,null,null,5,5,5,5,5,5,5,5,5,5,8,11,11,11,14,16,18,20,20,20,20,20,20,18,18,18,21,24,24,21,21,24,27,27,25,23,26,34,34,32,30,30,30,29,29,32,35,36,38,38,34,28,null],"yoshi":[null,5,5,5,5,5,5,5,5,6,11,22,36,46,49,52,58,62,64,70,79,76,64,63,71,71,61,52,48,48,46,42,40,40,40,40,40,38,37,34,32,32,32,32,28,24,20,20,18,20,22,19,15,16,18,null,null,null],"stardust":[null,null,5,5,5,6,9,10,10,12,18,20,20,22,25,26,28,28,22,22,22,19,19,20,20,20,20,20,18,17,16,15,15,15,16,18,21,20,17,16,20,24,24,21,20,20,19,18,19,22,25,23,21,19,15,12,13,null],"werewolf":[null,null,null,null,null,5,6,12,16,10,6,10,18,24,29,33,37,42,48,54,59,60,60,62,69,75,75,65,56,58,60,57,60,67,70,72,72,72,71,68,64,59,52,44,41,37,32,30,30,32,37,39,34,30,29,null,null,null],"rally":[null,null,5,8,15,18,10,5,6,10,19,30,41,48,48,42,40,40,40,42,48,50,45,35,32,39,41,38,36,39,40,37,34,34,36,35,32,30,30,30,28,28,28,27,23,18,16,16,15,18,20,16,11,10,13,null,null,null],"monsters":[null,null,null,null,null,null,22,24,22,16,11,10,10,12,13,14,15,15,15,16,18,20,19,19,22,25,25,25,24,22,22,20,15,11,14,21,24,20,17,17,17,16,15,15,15,14,11,10,10,10,10,10,10,10,10,null,null,null],"hiccup":[null,null,null,null,null,5,5,5,5,6,10,15,20,29,39,45,48,52,54,55,59,64,64,62,64,62,58,54,48,40,40,42,41,38,37,42,48,45,40,40,37,32,29,27,26,24,23,21,20,21,24,24,23,22,21,null,null,null],"jpra":[14,14,14,16,19,22,24,26,29,32,34,36,37,38,40,40,40,40,40,40,40,40,40,40,39,38,38,37,37,36,36,36,35,34,34,34,33,33,32,32,31,30,30,29,28,27,26,24,23,22,20,19,18,17,16,16,16,16]};
+const HPHAND=["jpra"];
+const hasHP=r=>!!HPROF[r.id];
+const HPINFO='Waits are historic medians from 6 days of logged queues (23 Nov to 1 Dec 2026), scaled for the day\'s crowd level. A guide, not live waits.';
+function hpAt(r,m){const P=HPROF[r.id];if(!P)return null;const f=(m-HP0)/15;let a=Math.floor(f),b=a+1;
+ const near=(i,dir)=>{while(i>=0&&i<P.length&&P[i]==null)i+=dir;return i>=0&&i<P.length?i:null};
+ let i=Math.max(0,Math.min(P.length-1,a)),j=Math.max(0,Math.min(P.length-1,b));
+ const ia=P[i]!=null?i:near(i,-1)??near(i,1),ib=P[j]!=null?j:near(j,1)??near(j,-1);if(ia==null)return null;
+ if(ia===ib||ib==null)return P[ia];const t=Math.max(0,Math.min(1,(f-ia)/(ib-ia)));return P[ia]*(1-t)+P[ib]*t}
+// ==== hprof:end
 function sim(r,di,m,ck,raw){
  const[o,c]=hours(r,di);
  if(m<o||m>=c)return{w:null,s:'Closed'};
  const dn=raw?null:down(r,di);
  if(dn&&m>=dn[0]&&m<dn[1])return{w:null,s:'Reported closed',dn};
+ const hp=hpAt(r,m);let w;
+ if(hp!=null)w=Math.max(5,hp)*CROWD[ck];else{
  const R=rng(hs(r.id));const ph=R()*6.28;
  const x=(m-o)/(c-o);
  const sh=.3+.7*Math.exp(-(((x-.45)/.3)**2))+.1*Math.exp(-(((x-.88)/.07)**2));
  const ramp=r.pop>=70?1:.4+.6*Math.min(1,(m-o)/40);
  const nz=1+.05*Math.sin(m/53+ph);
  const tail=.5+.5*Math.min(1,(c-m)/45);
- let w=r.pop*CROWD[ck]*sh*ramp*nz*tail;
+ w=r.pop*CROWD[ck]*sh*ramp*nz*tail}
  const ob=raw?null:S.obs&&S.obs[di];
  if(ob&&m>=ob.at)w*=1+(ob.f-1)*Math.max(0,1-(m-ob.at)/120);
  return{w:Math.max(5,Math.round(w/5)*5),s:'Open'};
@@ -350,7 +365,7 @@ function viewPlanner(){
  const must=(S.must[di]||[]).map(id=>RID[id]).filter(Boolean);
  const its=items(di),rides=RIDES.filter(r=>P.some(x=>x[0]===r.park));
  const avail=RIDES.filter(r=>P.some(x=>x[0]===r.park)&&!must.includes(r));
- return `<div class="hd"><div><h1>Plan</h1><p>${DAYS[di][1]} · ${esc(planText(di))} · ${its.filter(i=>i.done).length} of ${its.length} done · waits and travel times are estimates</p></div><span class="addf" style="margin:0"><button class="btn ghost" type="button" data-a="replan">Re-plan from here</button><button class="btn" type="button" data-a="spend">+ Log spend</button></span></div>
+ return `<div class="hd"><div><h1>Plan</h1><p>${DAYS[di][1]} · ${esc(planText(di))} · ${its.filter(i=>i.done).length} of ${its.length} done · waits and travel times are estimates</p></div><span class="addf" style="margin:0">${P.length?'<button class="btn" type="button" data-a="t3open">Top 3 plan</button>':''}<button class="btn ghost" type="button" data-a="replan">Re-plan from here</button><button class="btn" type="button" data-a="spend">+ Log spend</button></span></div>
  <div class="card"><h2>Day shape <small>${esc(planText(di))}</small></h2>${dayBar(di)}<div style="margin-top:14px">${wxStrip(di)}</div>${xpOn(di)!=='none'?`<p class="mute" style="margin:10px 0 0"><b style="color:var(--ink)">${XPN[xpOn(di)]}</b> on this day: the planner uses Express waits (about a quarter of standby), except on rides that don't take Express (sample: Hagrid's, Battle at the Ministry).</p>`:''}${S.set.epa!==false?'<p class="mute" style="margin:6px 0 0">Early Park Admission on: early-entry rides open an hour before the park (sample hours).</p>':''}
   <div class="addf" style="align-items:center"><label class="mute nw" for="pp1">Start at</label><select id="pp1" data-f="pp1">${parkOpts(a,'No park (rest day)')}</select>
   ${a?`<label class="mute nw" for="pp2">then hop to</label><select id="pp2" data-f="pp2">${parkOpts(b,'Stay all day')}</select>${b?`<label class="mute nw" for="pph">at</label><input id="pph" data-f="pph" type="time" value="${fmt(P[1][1]).padStart(5,'0')}" step="900">`:''}`:''}</div>
@@ -506,8 +521,8 @@ function viewSettings(){
    <div class="sp"><span>Travellers</span><span>2 adults, children 13 and 10</span></div>
    <div class="sp"><span>Food budget</span><span>${usd(S.daily)} a day · edit on <a href="#budget">Spend</a></span></div>
    <h2 style="margin-top:18px">Wait estimates</h2>
-   <div class="sp"><span>Source</span><span>Sample historic profiles (prototype)</span></div>
-   <div class="sp"><span>Profile version</span><span>2026.11-sample · 32 rides · 15-minute slots</span></div>
+   <div class="sp"><span>Source</span><span>Logged queues, powered by <a href="https://queue-times.com/" target="_blank" rel="noopener">Queue-Times.com</a></span></div>
+   <div class="sp"><span>Profile version</span><span>2026-12-01 · 29 rides logged over 6 days, 1 hand estimate, others sample · 15-minute slots</span></div>
    <div class="sp"><span>Crowd scaling</span><span>Quiet ×0.62 · Moderate ×1 · Busy ×1.38 · Extreme ×1.78</span></div>
    <div class="sp"><span>Live waits</span><span>Use the official Universal Orlando app, then Re-plan from here</span></div>
    <div class="sp"><span>Your readings</span><span>${(()=>{const T=accuracy(S.olog||[]);return T.n?T.n+' typed'+(T.m!=null?' · ran ×'+T.m.toFixed(2)+' of estimates':''):'None typed yet'})()} · <a href="#queues">see Ride planner</a></span></div>
@@ -729,8 +744,8 @@ function viewQueues(){
   </div>`}).join('')||'<div class="empty">No rides match.</div>';
  const r=RID[S.sel];
  const tl=its.length?its.map(i=>{const R=i.ride&&RID[i.ride],w=R?wt(R,di,i.t):null,t=R?(RTYPE[R.id]||'dark'):i.type;
-  return `<div class="tli${i.done?' done':''}"><span class="tlt">${fmt(i.t)}</span><span class="tld" style="--c:var(--${R?R.park:'hotel'})">${R?ricon(t,18):`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IICON[i.type]||IICON.activity}</svg>`}</span><span class="tln"><b>${esc(i.title)}</b>${R?`<span class="mute">${esc(R.area)} · ~${w??'?'} min wait (est.)</span>`:''}</span><button type="button" class="ck" data-a="tick" data-id="${i.id}" aria-pressed="${!!i.done}" aria-label="Done">${i.done?'✓':''}</button></div>`}).join(''):`<div class="empty">Tap ♡ on the rides you want. Your day builds itself here, in the order with the least queuing.</div>`;
- return `<div class="hd"><div><h1>Ride planner</h1><p>${DAYS[di][1]} · ${esc(planText(di))} · ${CNAME[cr]} crowds · waits are historic estimates</p></div></div>
+  return `<div class="tli${i.done?' done':''}"><span class="tlt">${fmt(i.t)}</span><span class="tld" style="--c:var(--${R?R.park:'hotel'})">${R?ricon(t,18):`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IICON[i.type]||IICON.activity}</svg>`}</span><span class="tln"><b>${esc(i.title)}</b>${R?`<span class="mute">${esc(R.area)} · ~${w??'?'} min wait (est.)</span>`:''}</span><button type="button" class="ck" data-a="tick" data-id="${i.id}" aria-pressed="${!!i.done}" aria-label="Done">${i.done?'✓':''}</button></div>`}).join(''):`<div class="empty">Tap ♡ on the rides you want and your day builds itself here, in the order with the least queuing. Or tap Plan around my top 3 to build a whole day around your three favourites.</div>`;
+ return `<div class="hd"><div><h1>Ride planner</h1><p>${DAYS[di][1]} · ${esc(planText(di))} · ${CNAME[cr]} crowds · waits are historic estimates</p></div>${ps(di).length?'<span class="addf" style="margin:0"><button type="button" class="btn" data-a="t3open">Plan around my top 3</button></span>':''}</div>
  <div class="seg rseg" role="group" aria-label="Park">${Object.entries(PARKS).map(([k,x])=>`<button type="button" class="${k===p?'on':''}" data-a="qpark" data-p="${k}"><span class="pdot" style="background:var(--${k})"></span>${x.short}${pd.includes(k)?'':' <small>not today</small>'}</button>`).join('')}</div>
  <div class="rgrid2">
   <section><h2 class="sh">1 · Pick your rides <small>${must.length} picked for this day</small></h2>
@@ -738,7 +753,7 @@ function viewQueues(){
    <div class="rlist">${cards}</div></section>
   <section id="yday"><h2 class="sh">2 · Your day <small>${left.length} rides to go · about ${hm(tot)} queuing (est.)</small></h2>
    <div class="card tl">${tl}
-    <div class="addf"><button type="button" class="btn ghost" data-a="replan">Re-plan from here</button><a class="more" style="align-self:center" href="#planner">Add meals or change times ›</a></div>
+    <div class="addf">${ps(di).length?'<button type="button" class="btn" data-a="t3open">Plan around my top 3</button>':''}<button type="button" class="btn ghost" data-a="replan">Re-plan from here</button><a class="more" style="align-self:center" href="#planner">Add meals or change times ›</a></div>
     ${S.flash?`<p class="mute" style="font-size:13.5px;margin:8px 0 0">${esc(S.flash)}</p>`:''}</div>
    <div class="card" id="wpat" style="margin-top:14px"><h2>Typical waits: ${esc(SHORT[r.id])} <small>${PARKS[r.park].short}</small></h2>
     <div class="fig"><svg id="ch" role="img" aria-label="Typical wait across the day"></svg></div>
@@ -752,6 +767,115 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
  if(a==='seeday'){const y=$('#yday');if(y)y.scrollIntoView({behavior:'smooth',block:'start'})}
 });
 
+// ==== top3:start
+// ---- Top 3 day plan: schedule must-do rides at their historic low points ----
+// Uses wt()/sim(), which read the logged historic profiles (HPROF) where a ride has them.
+let T3=null;
+const t3Peak=(r,di,sg)=>{let p=0,pm=null;for(let m=sg[0];m<sg[1];m+=15){const w=wt(r,di,m);if(w!=null&&w>p){p=w;pm=m}}return{w:p,m:pm}};
+function t3Defaults(di){
+ const P=ps(di).map(x=>x[0]),dn=new Set(items(di).filter(i=>i.done&&i.ride).map(i=>i.ride)),ok=id=>RID[id]&&P.includes(RID[id].park)&&!dn.has(id);
+ let ids=((S.t3&&S.t3[di])||[]).filter(ok);
+ if(ids.length<3)ids=ids.concat((S.must[di]||[]).filter(id=>ok(id)&&!ids.includes(id)).sort((a,b)=>RID[b].pop-RID[a].pop));
+ if(ids.length<3)ids=ids.concat(RIDES.filter(r=>P.includes(r.park)&&!ids.includes(r.id)).sort((a,b)=>b.pop-a.pop).map(r=>r.id));
+ return ids.slice(0,3);
+}
+function t3Plan(di,ids,o){
+ o=o||{};const spread=o.pace!=='pack',fill=o.fill!==false;
+ const doneIds=new Set(items(di).filter(i=>i.done&&i.ride).map(i=>i.ride));
+ const already=[...new Set(ids)].filter(id=>doneIds.has(id)).map(id=>RID[id]).filter(Boolean);
+ const top=[...new Set(ids)].filter(id=>!doneIds.has(id)).map(id=>RID[id]).filter(Boolean);
+ const started=items(di).some(i=>i.done),now=started?S.clock:0;
+ const fx=fixedOf(di).filter(f=>f.e>now);
+ const segs={};for(const[p]of ps(di)){const sg=segOf(di,p);if(sg){const s=Math.max(sg[0],now);if(s<sg[1]-20)segs[p]=[s,sg[1]]}}
+ const clash=(s,e)=>fx.some(f=>s<f.e&&e>f.s);
+ // 1. Candidate slots for each top ride, every 15 minutes inside its park window.
+ const cand=top.map(r=>{const sg=segs[r.park];if(!sg)return[];const[ho,hc]=hours(r,di),out=[];
+  for(let t=Math.ceil(Math.max(sg[0],ho)/15)*15;t<Math.min(sg[1],hc)-20;t+=15){const w=wt(r,di,t);if(w==null)continue;const e=t+w+RMIN;if(e>sg[1]||clash(t,e))continue;out.push({r,t,w,e,c:w+wxPen(r,di,t)})}
+  return out.sort((a,b)=>a.c-b.c)});
+ const peaks=top.map(r=>segs[r.park]?t3Peak(r,di,segs[r.park]):{w:0,m:null});
+ // 2. Pick one slot per ride, lowest total wait, no overlaps; Spread out keeps big rides apart.
+ const placeable=top.map((r,i)=>i).filter(i=>cand[i].length);
+ const span=Object.values(segs).reduce((s,g)=>s+g[1]-g[0],0);
+ const gapMin=spread&&placeable.length>1?Math.min(90,Math.floor(span/(placeable.length+1))):0;
+ const fits=(sel,g)=>{const a=sel.slice().sort((x,y)=>x.t-y.t);for(let k=1;k<a.length;k++){const p=a[k-1],q=a[k],same=p.r.park===q.r.park,wk=same?walkMin(rpos(p.r),rpos(q.r)):0;if(q.t<p.e+wk+(same?g:0))return false}return true};
+ let best=null;
+ const rec=(k,sel,cost,g)=>{if(best&&cost>=best.cost)return;if(k===placeable.length){best={sel:sel.slice(),cost};return}
+  for(const c of cand[placeable[k]]){sel.push(c);if(fits(sel,g))rec(k+1,sel,cost+c.c,g);sel.pop()}};
+ rec(0,[],0,gapMin);if(!best&&gapMin)rec(0,[],0,0);
+ if(!best){const sel=[];for(const i of placeable){const c=cand[i].find(c=>fits(sel.concat([c]),0));if(c)sel.push(c)}best={sel}}
+ const chosen=best?best.sel:[];
+ const missed=top.filter(r=>!chosen.some(c=>c.r===r));
+ const plan=chosen.map(c=>({kind:'top',r:c.r,t:c.t,w:c.w,e:c.e,pk:peaks[top.indexOf(c.r)]}));
+ // 3. Spread out: keep the park's busiest hour free for lunch or a show.
+ if(spread){for(const[p,sg]of Object.entries(segs)){if(sg[1]-sg[0]<300)continue;const pr=RIDES.filter(r=>r.park===p).sort((a,b)=>b.pop-a.pop).slice(0,6);let bm=null,bv=-1;
+  for(let m=Math.max(sg[0],660);m<=Math.min(sg[1]-90,900);m+=15){let v=0;for(const r of pr){let s=0,n=0;for(let x=m;x<m+75;x+=15){const w=wt(r,di,x);if(w!=null){s+=w;n++}}v+=n?s/n:0}if(v>bv){bv=v;bm=m}}
+  if(bm==null)continue;const e=bm+75;if(clash(bm,e)||plan.some(x=>x.t<e&&x.e>bm)){continue}
+  plan.push({kind:'break',park:p,t:bm,e,title:'Break at peak queues: lunch, a show or shopping'})}}
+ // 4. Fill the quiet spells with other rides whose wait is low for them.
+ if(fill){const cap=spread?6:10,perGap=spread?2:99;let n=0;
+  for(const[p,sg]of Object.entries(segs)){
+   const busy=()=>plan.filter(x=>(x.r?x.r.park===p:x.park===p)).map(x=>({s:x.t,e:x.e,pos:x.r?rpos(x.r):null})).concat(fx.map(f=>({s:f.s,e:f.e,pos:null}))).sort((a,b)=>a.s-b.s);
+   const pool=RIDES.filter(r=>r.park===p&&!top.includes(r)&&!items(di).some(i=>i.done&&i.ride===r.id));
+   const pk=Object.fromEntries(pool.map(r=>[r.id,t3Peak(r,di,sg).w]));
+   let t=sg[0],pos=started?(lastPos(di,p)||ENTRANCE):ENTRANCE;
+   let g=0;
+   while(t<sg[1]-20&&n<cap){
+    const B=busy(),inB=B.find(b=>t>=b.s&&t<b.e);if(inB){t=inB.e;if(inB.pos)pos=inB.pos;g=0;continue}
+    const nx=B.find(b=>b.s>=t),lim=nx?nx.s:sg[1];
+    if(g>=perGap){if(!nx)break;t=nx.s;continue}
+    let pick=null;
+    for(const r of pool){if(plan.some(x=>x.r===r))continue;const wk=walkMin(pos,rpos(r)),s=Math.ceil((t+wk)/5)*5,w=wt(r,di,s);if(w==null)continue;const back=nx&&nx.pos?walkMin(rpos(r),nx.pos):0,e=s+w+RMIN;
+     if(e+back>lim)continue;const ratio=pk[r.id]?w/pk[r.id]:1;if(w>45||(w>10&&ratio>(spread?.6:.7)))continue;
+     const sc=w+wk+25*ratio-r.pop/4+wxPen(r,di,s);if(!pick||sc<pick.sc)pick={r,t:s,w,e,sc}}
+    if(pick){plan.push({kind:'extra',r:pick.r,t:pick.t,w:pick.w,e:pick.e,pk:{w:pk[pick.r.id]}});n++;g++;t=pick.e;pos=rpos(pick.r)}else t+=15}}}
+ plan.sort((a,b)=>a.t-b.t);
+ const topW=plan.filter(x=>x.kind==='top').reduce((s,x)=>s+x.w,0),topPk=plan.filter(x=>x.kind==='top').reduce((s,x)=>s+(x.pk&&x.pk.w||x.w),0);
+ return{plan,missed,already,topW,topPk,allW:plan.filter(x=>x.r).reduce((s,x)=>s+x.w,0),spread,gapMin,started};
+}
+function t3Html(){
+ const di=S.day,P=ps(di).map(x=>x[0]);
+ if(!P.length){return `<h2>Plan around my top 3</h2><p>No park is planned on ${DAYS[di][1]}. Pick a park on Plan first.</p><div class="row"><button type="button" class="btn ghost" data-a="t3close">Close</button></div>`}
+ const res=t3Plan(di,T3.ids,T3);T3.res=res;
+ const opts=sel=>P.map(p=>`<optgroup label="${esc(PARKS[p].name)}">${RIDES.filter(r=>r.park===p).sort((a,b)=>b.pop-a.pop).map(r=>`<option value="${r.id}" ${r.id===sel?'selected':''}>${esc(SHORT[r.id])}</option>`).join('')}</optgroup>`).join('');
+ const hm=n=>n>=60?Math.floor(n/60)+' h'+(n%60?' '+n%60+' min':''):n+' min';
+ const rows=res.plan.map(x=>{if(x.kind==='break')return `<div class="t3r brk"><b class="nw">${fmt(x.t)}</b><span><b>${esc(x.title)}</b><br><span class="mute">${PARKS[x.park].short} is busiest around now, so skip the queues for an hour</span></span><span></span></div>`;
+  const pkTxt=x.pk&&x.pk.w>x.w?`${x.kind==='top'?'peak':'up to'} ~${x.pk.w} min${x.kind==='top'&&x.pk.m!=null?' at '+fmt(x.pk.m):''}`:'about as low as it gets';
+  return `<div class="t3r${x.kind==='top'?' top':''}"><b class="nw">${fmt(x.t)}</b><span><b>${x.kind==='top'?'★ ':''}${esc(SHORT[x.r.id])}</b><br><span class="mute">${esc(PARKS[x.r.park].short)} · ${esc(x.r.area)} · ${pkTxt}</span></span><span class="nw t3w">~${x.w} min</span></div>`}).join('')||'<div class="empty">Nothing fits in the time left today.</div>';
+ return `<h2>Plan around my top 3</h2>
+ <p class="mute" style="margin:0">${DAYS[di][1]} · ${esc(planText(di))} · ${CNAME[ck(di)]} crowds. Pick the three rides you most want. Each one goes where its historic queue is lowest, and the day is spread out so you're not queuing at the busiest times.</p>
+ <div class="t3p">${[0,1,2].map(i=>`<label><span>Top ${i+1}</span><select id="t3s${i}" data-t3="${i}">${opts(T3.ids[i])}</select></label>`).join('')}</div>
+ <div class="seg" role="group" aria-label="Pace"><button type="button" class="${T3.pace!=='pack'?'on':''}" data-a="t3pace" data-v="spread">Spread out</button><button type="button" class="${T3.pace==='pack'?'on':''}" data-a="t3pace" data-v="pack">Pack it in</button></div>
+ <label class="nw" style="display:flex;gap:8px;align-items:center;font-size:15px"><input type="checkbox" id="t3fill" ${T3.fill!==false?'checked':''} style="width:20px;height:20px"> Add other rides when their queues are short</label>
+ <div class="t3list">${rows}</div>
+ <p style="margin:0;font-size:14.5px">${res.plan.some(x=>x.kind==='top')?`Top 3 queuing: <b>about ${hm(res.topW)}</b>${res.topPk>res.topW?`, against about ${hm(res.topPk)} if you rode them at their busiest`:''}. All rides: about ${hm(res.allW)}.`:''}${res.already.length?` Already done today: ${res.already.map(r=>esc(SHORT[r.id])).join(', ')}.`:''}${res.missed.length?` <span class="up">Couldn't fit ${res.missed.map(r=>esc(SHORT[r.id])).join(', ')} ${res.started?'in the rest of today':'in the park hours'}.</span>`:''}${res.started?` Planned from ${fmt(S.clock)}, after the rides you've ticked.`:''}</p>
+ <p class="mute" style="margin:0;font-size:12.5px">${HPINFO} Meals and hops already in your day stay where they are. Powered by <a href="https://queue-times.com/" target="_blank" rel="noopener">Queue-Times.com</a>.</p>
+ <div class="row"><button type="button" class="btn ghost" data-a="t3close">Cancel</button><button type="button" class="btn acc" data-a="t3use" ${res.plan.length?'':'disabled'}>Use this plan</button></div>`;
+}
+function ensureT3(){if(!$('#t3m')){document.body.insertAdjacentHTML('beforeend','<div class="modal" id="t3m" role="dialog" aria-modal="true" aria-label="Plan around my top 3"><div class="mbox" id="t3box" style="width:min(620px,100%);max-height:90vh;overflow-y:auto"></div></div>');$('#t3m').addEventListener('click',e=>{if(e.target.id==='t3m')closeT3()})}}
+function openT3(){ensureT3();T3={ids:t3Defaults(S.day),pace:(S.t3pace||'spread'),fill:S.t3fill!==false};$('#t3box').innerHTML=t3Html();$('#t3m').classList.add('open')}
+function closeT3(){const m=$('#t3m');if(m)m.classList.remove('open');T3=null}
+function t3Refresh(){if(T3)$('#t3box').innerHTML=t3Html()}
+function t3Apply(){
+ if(!T3||!T3.res)return;const di=S.day,res=T3.res;
+ S.it[di]=(S.it[di]||[]).filter(i=>i.done||(!i.auto&&!i.t3&&!(i.ride&&res.plan.some(x=>x.r&&x.r.id===i.ride))));
+ res.plan.forEach(x=>S.it[di].push(x.r?{id:uid(),t:x.t,type:'ride',title:SHORT[x.r.id],ride:x.r.id,done:false,auto:true,t3:x.kind==='top'}:{id:uid(),t:x.t,type:'activity',title:x.title,ride:null,done:false,t3:true}));
+ S.t3=S.t3||{};S.t3[di]=T3.ids.slice();S.t3pace=T3.pace;S.t3fill=T3.fill;
+ const m=new Set(S.must[di]||[]);T3.ids.forEach(id=>m.add(id));S.must[di]=[...m];
+ const nt=res.plan.filter(x=>x.kind==='top').length;
+ S.flash=`Top 3 plan added: ${nt} of 3 placed at low-queue times${res.plan.length>nt?', plus '+res.plan.filter(x=>x.kind==='extra').length+' other rides in the quiet spells':''}. About ${res.allW} min of queuing in total (historic estimates).`;
+ closeT3();render();setTimeout(()=>{S.flash=null;save()},0);
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;
+ if(a==='t3open')openT3();
+ if(a==='t3close')closeT3();
+ if(a==='t3use')t3Apply();
+ if(a==='t3pace'&&T3){T3.pace=t.dataset.v;t3Refresh()}
+});
+document.addEventListener('change',e=>{if(!T3)return;const el=e.target;
+ if(el.dataset&&el.dataset.t3!=null){const i=+el.dataset.t3,v=el.value,j=T3.ids.indexOf(v);if(j>=0&&j!==i)T3.ids[j]=T3.ids[i];T3.ids[i]=v;t3Refresh()}
+ if(el.id==='t3fill'){T3.fill=el.checked;t3Refresh()}
+});
+// ==== top3:end
 const route=()=>{let h=location.hash.slice(1);if(h==='itinerary')h='planner';return ['more','planner','mustdos'].includes(h)||(h!=='g'&&NAV.some(n=>n[0]===h))?h:'today'};
 let rendered=null;
 function render(){

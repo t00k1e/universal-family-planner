@@ -14,6 +14,14 @@ An installable web app (PWA). One set of files runs on iPhone and Android: open 
 - Data is saved on each phone. More → Your data copies it to another phone. Family sync comes later.
 - Waits, crowd levels and restaurants are samples: waits are estimates, not live Universal data. Not affiliated with Universal.
 
+## Top 3 day plan (added 1 Dec 2026)
+
+- Ride planner → **Plan around my top 3** (also on the Plan page as **Top 3 plan**). Pick three rides for the day; each is placed at the time its historic queue is lowest.
+- **Spread out** (default) keeps the three at least about 90 minutes apart, adds a break at the park's busiest hour, and fills each quiet spell with up to two short-queue rides. **Pack it in** fits in as many short-queue rides as possible.
+- Works on park-hop days, respects meals and hops already in the day, and plans from the current time once rides are ticked off.
+- Waits across the whole app now come from the logged Queue-Times.com data in Supabase (6 days per park, 23 Nov to 1 Dec 2026), treated as a Moderate day and scaled by crowd level. River Adventure uses the hand estimate; Rip Ride Rockit and Fast & Furious have no log yet and keep the sample curve. The data is built into `app.js`, so it works offline.
+- To refresh the data: export `wait_profile_draft` into a new `source/queue_profile_*.json` (same shape), point `PROFILE` in `source/build3.py` at it, and run `python3 source/build3.py`. It patches `app.js`, `app.css` and `sw.js` and rebuilds the zip; it is safe to run again.
+
 ## Files
 
 | File | What it is |
@@ -40,7 +48,7 @@ It needs to be served over https so phones will install it. Pick one option:
 
 ## Updating
 
-Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v9` now) so old copies are cleared.
+Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v10` now) so old copies are cleared.
 
 ## Next steps
 

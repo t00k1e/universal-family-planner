@@ -375,3 +375,16 @@ span:has(>.nxw){flex:none;padding-left:8px}
  table.spt td select{max-width:8.5em}
  table.spt input.amt{width:4.8em}
 }
+/* ==== top3:start */
+.t3p{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.t3p label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
+.t3p select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;min-height:42px;width:100%}
+.t3list{display:grid;border:1px solid var(--line);border-radius:12px;padding:2px 12px}
+.t3r{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.t3r:last-child{border-bottom:0}
+.t3r .mute{font-size:12.5px}
+.t3r.top b{color:var(--sea2)}
+.t3r.brk{opacity:.85}.t3r.brk b{font-weight:600}
+.t3w{font-variant-numeric:tabular-nums;font-weight:600}
+@media(max-width:560px){.t3p{grid-template-columns:minmax(0,1fr)}}
+/* ==== top3:end */
