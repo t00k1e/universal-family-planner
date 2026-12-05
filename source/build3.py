@@ -10,7 +10,7 @@ import json, pathlib, re, zipfile
 SRC = pathlib.Path(__file__).resolve().parent
 APP = SRC.parent
 PROFILE = SRC / 'queue_profile_2026-12-01.json'
-CACHE = 'fhp-v10'
+CACHE = 'fhp-v11'
 
 def rep(s, a, b):
     assert a in s, a[:80]

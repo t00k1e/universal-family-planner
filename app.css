@@ -388,3 +388,34 @@ span:has(>.nxw){flex:none;padding-left:8px}
 .t3w{font-variant-numeric:tabular-nums;font-weight:600}
 @media(max-width:560px){.t3p{grid-template-columns:minmax(0,1fr)}}
 /* ==== top3:end */
+/* ==== ribbon:start */
+.ribcard{margin-bottom:16px;padding:12px 16px 8px}
+.rbhd{font-size:14px;margin-bottom:6px;gap:8px}
+.rib{position:relative;display:block;height:46px;margin:0 9px}
+.rbheat{position:absolute;left:0;right:0;top:0;height:20px;display:flex;align-items:flex-end;gap:2px}
+.rbheat i{flex:1;background:var(--line);border-radius:2px 2px 0 0}
+.rbtrack{position:absolute;left:0;right:0;top:25px;height:10px}
+.rbseg{position:absolute;top:0;bottom:0;border-radius:5px}
+.rbpast{position:absolute;left:0;top:0;bottom:0;background:var(--bg);opacity:.45;border-radius:5px 0 0 5px}
+.rbst{position:absolute;top:22px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--bg);border:3px solid currentColor;padding:0;cursor:pointer}
+button.rbst::before{content:"";position:absolute;inset:-12px -6px}
+.rbst.meal{border-radius:4px;width:12px;height:12px;margin-left:-6px;top:24px;border-width:2.5px}
+.rbst.done{background:currentColor;opacity:.45;width:11px;height:11px;margin-left:-5.5px;top:24.5px;border-width:2px}
+.rbheat i.past{opacity:.45}
+.rbst.nx{width:22px;height:22px;margin-left:-11px;top:19px;border-width:4px;box-shadow:0 0 0 4px color-mix(in srgb,currentColor 25%,transparent)}
+.rbst.late{color:var(--acc)!important}
+.rbnow{position:absolute;top:-2px;bottom:2px;width:2px;margin-left:-1px;background:var(--acc);pointer-events:none}
+.rbnow::before{content:"";position:absolute;top:-3px;left:-3px;width:8px;height:8px;border-radius:50%;background:var(--acc)}
+.rbticks{position:relative;height:18px;margin:0 9px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.rbticks span{position:absolute;transform:translateX(-50%)}
+.trib{flex:0 0 100%;order:9}
+.trib[hidden]{display:none}
+.rib.slim{height:16px;margin:0 7px}
+.rib.slim .rbtrack{top:5px;height:6px}
+.rib.slim .rbst{top:2px;width:12px;height:12px;margin-left:-6px;border-width:2.5px;cursor:inherit}
+.rib.slim .rbst.meal{width:8px;height:8px;margin-left:-4px;top:4px;border-width:2px}
+.rib.slim .rbst.nx{width:14px;height:14px;margin-left:-7px;top:1px;border-width:3px;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 25%,transparent)}
+.rib.slim .rbnow{top:-3px;bottom:-3px}
+.rib.slim .rbnow::before{display:none}
+@media(max-width:900px){.topbar{flex-wrap:wrap}.topbar .trib{margin-top:-2px}}
+/* ==== ribbon:end */

@@ -22,6 +22,13 @@ An installable web app (PWA). One set of files runs on iPhone and Android: open 
 - Waits across the whole app now come from the logged Queue-Times.com data in Supabase (6 days per park, 23 Nov to 1 Dec 2026), treated as a Moderate day and scaled by crowd level. River Adventure uses the hand estimate; Rip Ride Rockit and Fast & Furious have no log yet and keep the sample curve. The data is built into `app.js`, so it works offline.
 - To refresh the data: export `wait_profile_draft` into a new `source/queue_profile_*.json` (same shape), point `PROFILE` in `source/build3.py` at it, and run `python3 source/build3.py`. It patches `app.js`, `app.css` and `sw.js` and rebuilds the zip; it is safe to run again.
 
+## Day ribbon (added 3 Dec 2026)
+
+- **Today** opens with a ribbon of the whole day: park colours from opening to close (with the walk or bus between parks as a gap), every plan stop as a dot, a red now line, and faint bars above it for the usual crowd level through the day.
+- Done stops fade, the next stop is larger, and a stop more than 20 minutes behind the clock turns red as a nudge to Re-plan. Tap a ride's dot to open it in Rides; tap a meal to open the plan.
+- Every other tab shows a slim copy under the top bar; tap it to go back to Today.
+- Built by `source/build4.py` (safe to run again). Run it after `build3.py` if you refresh the waits.
+
 ## Files
 
 | File | What it is |
@@ -48,7 +55,7 @@ It needs to be served over https so phones will install it. Pick one option:
 
 ## Updating
 
-Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v10` now) so old copies are cleared.
+Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v11` now) so old copies are cleared.
 
 ## Next steps
 

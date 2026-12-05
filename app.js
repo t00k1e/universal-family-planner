@@ -244,7 +244,7 @@ function viewToday(){
  const head=`<div class="hd"><div><h1>${DAYS[di][1]}</h1><p>Day ${di+1} of ${DAYS.length} · ${esc(planText(di))} · ${CNAME[cr]} crowds · ${wxShort(di)} · waits are historic estimates</p></div><span class="addf" style="margin:0"><button class="btn ghost" type="button" data-a="replan">Re-plan from here</button><button class="btn" type="button" data-a="spend">+ Log spend</button></span></div>`;
  const bad=alerts.some(a=>a[0]==='bad');
  const al=alerts.length?`<div style="margin-bottom:16px"><button type="button" class="alsum" data-a="alx" aria-expanded="${!!S.alx}" style="${bad?'border-color:var(--acc);background:var(--accbg)':''}"><span><b style="${bad?'color:var(--acc)':''}">${alerts.length} alert${alerts.length>1?'s':''}</b> · ${esc(alerts.map(a=>a[1]).join(' · '))}</span><span>${S.alx?'Hide':'Show'}</span></button>${S.alx?`<div class="alerts" style="margin:8px 0 0">${alerts.map(a=>`<div class="alert ${a[0]}"><span>${a[2]}</span></div>`).join('')}</div>`:''}</div>`:'';
- return head+al+nowBlock(di)+`<div class="today2">
+ return head+al+ribbon(di,false)+nowBlock(di)+`<div class="today2">
   <div class="card" style="padding:20px 22px">${nxh}
    ${up.length?`<div style="margin-top:16px"><div class="mute" style="font-size:13.5px;margin-bottom:2px">Then</div>${up.map(i=>`<div class="sp"><span><b class="nw">${fmt(i.t)}</b> ${esc(i.title)}</span></div>`).join('')}</div>`:''}</div>
   <div style="display:grid;gap:16px">
@@ -876,6 +876,34 @@ document.addEventListener('change',e=>{if(!T3)return;const el=e.target;
  if(el.id==='t3fill'){T3.fill=el.checked;t3Refresh()}
 });
 // ==== top3:end
+// ==== ribbon:start
+// Day ribbon: the selected day from first park opening to last close, coloured by park.
+function ribSegs(di){const P=ps(di);if(!P.length)return null;
+ const segs=P.map(([p,f],i)=>{const anyEE=RIDES.some(r=>r.park===p&&r.ee)&&S.set.epa!==false;const s=i?f:PARKS[p].open-(anyEE?60:0),e=i<P.length-1?P[i+1][1]:PARKS[p].close+(late(di)?60:0);return{p,s,e,f}});
+ segs.forEach((g,i)=>{if(i)g.s+=travel(segs[i-1].p,g.p)[0]});
+ const its=items(di).filter(i=>i.type!=='hop');
+ const t0=Math.min(segs[0].s,...its.map(i=>i.t)),t1=Math.max(segs[segs.length-1].e,...its.map(i=>i.t+30));
+ return{segs,t0,t1,its}}
+function ribbon(di,slim){
+ const R=ribSegs(di);if(!R)return '';
+ const{segs,t0,t1,its}=R,X=t=>Math.max(0,Math.min(100,(t-t0)/(t1-t0)*100)),m=S.clock,nx=its.find(i=>!i.done);
+ const pAt=t=>{let p=segs[0].p;for(const g of segs)if(t>=g.s-30)p=g.p;return p};
+ let heat='';
+ if(!slim){const B=[],step=30;for(let t=t0;t<t1;t+=step){const p=pAt(t),g=segs.find(s=>s.p===p),open=g&&t>=g.s&&t<g.e;B.push(open?[avgWait(p,di,t+step/2),t+step<=m]:null)}
+  const mx=Math.max(20,...B.filter(v=>v&&v[0]!=null).map(v=>v[0]));heat=`<div class="rbheat" aria-hidden="true">${B.map(v=>`<i class="${v&&v[1]?'past':''}" style="height:${!v||v[0]==null?0:Math.max(6,v[0]/mx*100)}%"></i>`).join('')}</div>`}
+ const trk=segs.map(g=>`<span class="rbseg" style="left:${X(g.s)}%;width:${X(g.e)-X(g.s)}%;background:var(--${g.p})"></span>`).join('');
+ const past=m>t0?`<span class="rbpast" style="width:${X(Math.min(m,t1))}%"></span>`:'';
+ const stops=its.map(i=>{const p=i.ride&&RID[i.ride]?RID[i.ride].park:pAt(i.t),lateI=!i.done&&i.t+20<m,cls=['rbst',i.type==='meal'?'meal':'',i.done?'done':'',i===nx?'nx':'',lateI?'late':''].join(' ');
+  const lbl=`${fmt(i.t)} ${i.title}${i.done?', done':lateI?', running late':i===nx?', next':''}`;
+  return slim?`<span class="${cls}" style="left:${X(i.t)}%;color:var(--${p})"></span>`:`<button type="button" class="${cls}" style="left:${X(i.t)}%;color:var(--${p})" ${i.ride&&RID[i.ride]?`data-a="go" data-id="${i.ride}"`:`data-a="ribit"`} aria-label="${esc(lbl)}" title="${esc(lbl)}"></button>`}).join('');
+ const now=m>=t0&&m<=t1?`<span class="rbnow" style="left:${X(m)}%"></span>`:'';
+ const body=`<div class="rbtrack">${trk}${past}</div>${stops}${now}`;
+ if(slim)return `<a class="rib slim" href="#today" aria-label="Today's plan: ${its.filter(i=>!i.done).length} of ${its.length} left">${body}</a>`;
+ const left=its.filter(i=>!i.done).length,hop=segs.slice(1).map(g=>PARKS[g.p].short+' from '+fmt(g.f)).join(', ');
+ const ticks=[];for(let h=Math.ceil(t0/60);h*60<=t1;h++)ticks.push(h);const every=ticks.length>10?3:2;
+ return `<div class="card ribcard"><div class="row rbhd"><b>${esc(PARKS[segs[0].p].short)}${hop?'<span class="mute"> · then '+esc(hop)+'</span>':''}</b><span class="mute nw">${its.length?left?left+' of '+its.length+' left':'All done':'Nothing planned'}</span></div>
+ <div class="rib">${heat}${body}</div><div class="rbticks" aria-hidden="true">${ticks.filter(h=>h%every===0).map(h=>`<span style="left:${X(h*60)}%">${h}</span>`).join('')}</div></div>`}
+// ==== ribbon:end
 const route=()=>{let h=location.hash.slice(1);if(h==='itinerary')h='planner';return ['more','planner','mustdos'].includes(h)||(h!=='g'&&NAV.some(n=>n[0]===h))?h:'today'};
 let rendered=null;
 function render(){
@@ -886,6 +914,7 @@ function render(){
  $('#clock').value=S.clock;$('#clockv').textContent=fmt(S.clock);
  $('#tclock').innerHTML=fmt(S.clock)+(liveState()==='on'?'':'<i>DEMO</i>');
  const tab=['calendar','settings'].includes(v)?'more':['planner','mustdos'].includes(v)?'queues':v;document.querySelectorAll('#tabbar a').forEach(x=>{const on=x.dataset.t===tab;x.classList.toggle('on',on);on?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current')});
+ {const tb=$('#trib');if(tb){const h=v==='today'?'':ribbon(S.day,true);tb.innerHTML=h;tb.hidden=!h}}
  if(rendered!==v){rendered=v;scrollTo(0,0)}
  if(ro){ro.disconnect();ro=null}
  const qn=Object.values(S.ex).flat().filter(e=>e.q).length;
@@ -915,6 +944,7 @@ document.addEventListener('click',e=>{
  if(a==='go'){S.sel=id;S.qpark=RID[id].park;location.hash='queues'}
  if(a==='addbest'){const r=RID[id];(S.it[di]||(S.it[di]=[])).push({id:uid(),t:+t.dataset.m,type:'ride',title:SHORT[r.id],ride:r.id,done:false});render()}
  if(a==='calday'){S.follow=false;S.day=+t.dataset.d;S.qpark=null;location.hash='today';render()}
+ if(a==='ribit')location.hash='planner';
  if(a==='replan')openRP();
  if(a==='rpgo')rpCompute();
  if(a==='rpuse')rpApply(true);
