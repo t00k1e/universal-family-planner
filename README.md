@@ -29,6 +29,13 @@ An installable web app (PWA). One set of files runs on iPhone and Android: open 
 - Every other tab shows a slim copy under the top bar; tap it to go back to Today.
 - Built by `source/build4.py` (safe to run again). Run it after `build3.py` if you refresh the waits.
 
+## Minimal look (added 6 Dec 2026)
+
+- Calmer, cleaner interface: neutral background with one teal accent, flat cards without borders or shadows, lighter numbers, iOS-style segmented controls, a plain tab bar and a light sidebar on wide screens.
+- Ride cards use a small round icon instead of the big colour block; on Eat, Add to plan, Log spend and Directions are text buttons.
+- Today's subtitle is shorter (the ribbon already names the parks) and the repeated "historic estimate" note under Next up is gone; the EST tag still marks estimates.
+- Nothing else changed. Built by `source/build5.py` (safe to run again); run it after `build4.py`.
+
 ## Files
 
 | File | What it is |
@@ -55,7 +62,7 @@ It needs to be served over https so phones will install it. Pick one option:
 
 ## Updating
 
-Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v11` now) so old copies are cleared.
+Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v12` now) so old copies are cleared.
 
 ## Next steps
 
