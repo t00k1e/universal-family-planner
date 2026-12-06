@@ -5,7 +5,7 @@ An installable web app (PWA). One set of files runs on iPhone and Android: open 
 ## What's in v1
 
 - Bottom tabs: Today, Waits, Plan, Eat, More (Calendar, Must-dos, Spend, Settings).
-- Everything from the desktop prototype: historic wait estimates, Plan my day, Re-plan from here, must-dos, dining list and map with ratings, weather, Express, early park admission, food and whole-trip budget.
+- Everything from the desktop prototype: historic wait estimates, Plan my day, Re-plan from here, must-dos, dining list with ratings, weather, Express, early park admission, food and whole-trip budget.
 - Your own trip dates (Settings → Trip). Pick the first and last day, up to 30 days, and the app builds the days with a suggested park for each. Changing dates starts a fresh plan, so the app asks first. Reset in More goes back to the sample trip.
 - Real Orlando time, on by default (More → Time). During the trip the app follows the date and time in Orlando. Before and after the trip it uses the demo clock.
 - Live Orlando weather from Open-Meteo (free, no key). It covers about 16 days ahead; days further out say when their forecast will appear. The last download is kept for offline use and refreshed every 3 hours when there is signal. Live weather needs the app online at its own address: the Claude preview link blocks outside services, so it shows a message there instead.
@@ -44,6 +44,12 @@ An installable web app (PWA). One set of files runs on iPhone and Android: open 
 - The price filter is now per adult meal and goes up to $40. Ratings are still samples.
 - Figures and sources are in `source/build6.py` (safe to run again; run it after `build5.py`).
 
+## Eat is a list (added 6 Dec 2026)
+
+- The map on Eat is gone. Eat is one list, nearest first, with walk or drive times from where you are (or your next ride).
+- Directions opens Google Maps with directions to the place, walking or driving to match the time shown.
+- Built by `source/build7.py` (safe to run again); run it after `build6.py`.
+
 ## Files
 
 | File | What it is |
@@ -70,7 +76,7 @@ It needs to be served over https so phones will install it. Pick one option:
 
 ## Updating
 
-Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v13` now) so old copies are cleared.
+Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v14` now) so old copies are cleared.
 
 ## Next steps
 
