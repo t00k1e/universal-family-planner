@@ -422,14 +422,38 @@ function drawPlan(){
  s.innerHTML=g;
 }
 function dur(i,di,nx){if(i.type==='ride'&&i.ride){return(wt(RID[i.ride],di,i.t)??0)+RMIN+(nx&&nx.ride&&RID[nx.ride]?walkR(RID[i.ride],RID[nx.ride]):4)}return i.type==='meal'?45:i.type==='hop'?25:30}
-const REST=[
- ['Mythos Restaurant','ioa','The Lost Continent','table','Mediterranean',30],['Confisco Grille','ioa','Port of Entry','table','American',26],['Three Broomsticks','ioa','Hogsmeade','quick','British',20],['Thunder Falls Terrace','ioa','Jurassic Park','quick','BBQ',21],['Croissant Moon Bakery','ioa','Port of Entry','quick','Bakery',12],['Circus McGurkus Cafe Stoo-pendous','ioa','Seuss Landing','quick','American',16],
- ['Leaky Cauldron','usf','Diagon Alley','quick','British',21],['Finnegan’s Bar & Grill','usf','New York','table','Irish',28],['Krusty Burger','usf','Springfield','quick','Burgers',17],['Louie’s Italian','usf','New York','quick','Italian',16],['Mel’s Drive-In','usf','Hollywood','quick','American',17],['Lard Lad Donuts','usf','Springfield','quick','Snacks',8],
- ['The Toadstool Cafe','epic','Super Nintendo World','quick','Mushroom Kingdom',24],['Mead Hall','epic','Isle of Berk','quick','Viking',21],['The Burning Blade Tavern','epic','Dark Universe','quick','Pub food',19],['Pizza Moon','epic','Celestial Park','quick','Pizza',16],['Atlantic','epic','Celestial Park','table','Seafood',45],
- ['Bigfire','cw','CityWalk','table','American grill',36],['The Toothsome Chocolate Emporium','cw','CityWalk','table','American',30],['Dockside food court','hotel','Dockside Inn & Suites','quick','Food court',14],
- ["McDonald's",'out','Kirkman Road','quick','Burgers',9,'west',1],['Chick-fil-A','out','Kirkman Road','quick','Chicken',10,'west',1],["Wendy's",'out','Kirkman Road','quick','Burgers',9,'west',1],['Taco Bell','out','Kirkman Road','quick','Tex-Mex',8,'west',1],["Denny's",'out','Kirkman Road','table','Diner',15,'west'],
- ['Five Guys','out','International Drive','quick','Burgers',15,'east',1],['Chipotle','out','International Drive','quick','Mexican',13,'east',1],['Starbucks','out','International Drive','quick','Coffee',8,'east',1],['IHOP','out','International Drive','table','Breakfast',15,'east'],['Olive Garden','out','International Drive','table','Italian',22,'east']
-].map(([n,park,area,type,cuisine,pp,z,ff])=>({n,park,area,type,cuisine,pp,z:z||park,ff:!!ff}));
+const REST=[ // prices checked 6 Dec 2026 (source/build6.py): a = adult main + drink, k = kids' meal + drink
+ ['Mythos Restaurant','ioa','The Lost Continent','table','Mediterranean',41,16.5,'u'],
+ ['Confisco Grille','ioa','Port of Entry','table','American',29,15.45,'u'],
+ ['Three Broomsticks','ioa','Hogsmeade','quick','British',23.79,14.78,'g'],
+ ['Thunder Falls Terrace','ioa','Jurassic Park','quick','BBQ',22.79,14.78,'g'],
+ ['Croissant Moon Bakery','ioa','Port of Entry','quick','Bakery',16.79,12.79,'e'],
+ ['Circus McGurkus Cafe Stoo-pendous','ioa','Seuss Landing','quick','American',20.79,14.78,'g'],
+ ['Leaky Cauldron','usf','Diagon Alley','quick','British',24.79,14.78,'u'],
+ ['Finnegan’s Bar & Grill','usf','New York','table','Irish',31,14.45,'u'],
+ ['Krusty Burger','usf','Springfield','quick','Burgers',19.79,14.78,'g'],
+ ['Louie’s Italian','usf','New York','quick','Italian',19.79,14.78,'g'],
+ ['Mel’s Drive-In','usf','Hollywood','quick','American',21.79,14.78,'u'],
+ ['Lard Lad Donuts','usf','Springfield','quick','Snacks',12.79,12.79,'e'],
+ ['The Toadstool Cafe','epic','Super Nintendo World','quick','Mushroom Kingdom',24.79,15.79,'g'],
+ ['Mead Hall','epic','Isle of Berk','quick','Viking',25.79,15.79,'g'],
+ ['The Burning Blade Tavern','epic','Dark Universe','quick','Pub food',17.79,14.79,'g'],
+ ['Pizza Moon','epic','Celestial Park','quick','Pizza',23.79,14.79,'g'],
+ ['Atlantic','epic','Celestial Park','table','Seafood',39,16.5,'g'],
+ ['Bigfire','cw','CityWalk','table','American grill',35,16.5,'g'],
+ ['The Toothsome Chocolate Emporium','cw','CityWalk','table','American',33,15.45,'u'],
+ ['Dockside food court','hotel','Dockside Inn & Suites','quick','Food court',18.79,13.79,'e'],
+ ['McDonald\'s','out','Kirkman Road','quick','Burgers',11,6,'e','west',1],
+ ['Chick-fil-A','out','Kirkman Road','quick','Chicken',11,6.5,'e','west',1],
+ ['Wendy\'s','out','Kirkman Road','quick','Burgers',10.5,6,'e','west',1],
+ ['Taco Bell','out','Kirkman Road','quick','Tex-Mex',9,6,'e','west',1],
+ ['Denny\'s','out','Kirkman Road','table','Diner',18,9,'e','west'],
+ ['Five Guys','out','International Drive','quick','Burgers',17,10,'e','east',1],
+ ['Chipotle','out','International Drive','quick','Mexican',14,8,'e','east',1],
+ ['Starbucks','out','International Drive','quick','Coffee',9,6,'e','east',1],
+ ['IHOP','out','International Drive','table','Breakfast',18,9,'e','east'],
+ ['Olive Garden','out','International Drive','table','Italian',25,11,'e','east']
+].map(([n,park,area,type,cuisine,a,k,src,z,ff])=>({n,park,area,type,cuisine,a,k,pp:a,src,z:z||park,ff:!!ff}));
 const ZONES={usf:{x:120,y:110,w:260,h:220,l:'Universal Studios Florida'},ioa:{x:530,y:90,w:260,h:240,l:'Islands of Adventure'},cw:{x:395,y:190,w:120,h:130,l:'CityWalk'},hotel:{x:370,y:390,w:200,h:90,l:'Endless Summer hotels'},epic:{x:560,y:560,w:270,h:120,l:'Epic Universe (separate site)'},west:{x:15,y:90,w:85,h:440,l:'Kirkman Rd'},east:{x:850,y:280,w:135,h:380,l:'Intl Drive'}};
 const DRIVEZ=['epic','west','east'];
 Object.keys(ZONES).forEach(k=>{const z=ZONES[k],rs=REST.filter(r=>r.z===k),cols=Math.max(1,Math.floor((z.w-20)/44)),rows=Math.ceil(rs.length/cols),gy=Math.min(60,(z.h-60)/Math.max(1,rows));rs.forEach((r,i)=>{const R=rng(hs('xy'+r.n));r.x=Math.round(z.x+(z.w-(cols-1)*44)/2+(i%cols)*44+(R()-.5)*8);r.y=Math.round(z.y+56+Math.floor(i/cols)*gy+(R()-.5)*8)})});
@@ -437,7 +461,8 @@ REST.forEach(r=>{const R=rng(hs('rt'+r.n));r.g=Math.round((3.9+R()*.8)*10)/10;r.
 const bub=v=>'<span class="bub" aria-hidden="true">'+[1,2,3,4,5].map(i=>`<i class="${v>=i?'f':v>=i-.5?'h':''}"></i>`).join('')+'</span>';
 const PLACE={usf:'Studios',ioa:'Islands',epic:'Epic',cw:'CityWalk',hotel:'Hotel',out:'Outside'};
 const TAX=.065,TIP=.2;
-const allIn=r=>Math.round(r.pp*4*(1+TAX+(r.type==='table'?TIP:0)));
+const SRCT={u:'Universal menu prices, Dec 2026',g:'menu prices from 2026 guides',e:'price estimate'};
+const allIn=r=>Math.round((2*r.a+2*r.k)*(1+TAX+(r.type==='table'?TIP:0)));
 function origin(){const di=S.day,m=S.clock;const mode=S.df.from||'now';
  if(mode==='next'){const nx=items(di).find(i=>!i.done&&i.t>=m&&i.ride);if(nx){const r=RID[nx.ride];const z=ZONES[r.park];return{z:r.park,x:z.x+z.w/2,y:z.y+z.h/2,l:'next stop: '+SHORT[r.id]+' at '+fmt(nx.t)}}}
  const p=parkAt(di,m);if(p&&m>=PARKS[p].open-60&&m<PARKS[p].close+60){const z=ZONES[p];return{z:p,x:z.x+z.w/2,y:z.y+z.h/2,l:'you, in '+PARKS[p].short+' (demo position)'}}
@@ -462,7 +487,7 @@ function viewDining(){
   <div class="seg" role="group" aria-label="Meal">${['Breakfast','Lunch','Dinner'].map(x=>`<button type="button" class="${x===meal?'on':''}" data-a="dmeal" data-m="${x}">${x}</button>`).join('')}</div>
   <select data-f="dfpark" aria-label="Where">${[['all','Everywhere'],['inpark','In the parks'],['usf','Studios'],['ioa','Islands'],['epic','Epic'],['cw','CityWalk'],['hotel','Hotel'],['out','Outside the parks'],['ff','Fast food chains']].map(([k,v])=>`<option value="${k}" ${(f.park||'all')===k?'selected':''}>${v}</option>`).join('')}</select>
   <select data-f="dftype" aria-label="Service"><option value="all">Quick and table</option><option value="quick" ${f.type==='quick'?'selected':''}>Quick service</option><option value="table" ${f.type==='table'?'selected':''}>Table service</option></select>
-  <select data-f="dfmax" aria-label="Price"><option value="0">Any price</option>${[10,15,20,25,30].map(v=>`<option value="${v}" ${f.max===v?'selected':''}>Up to $${v} pp</option>`).join('')}</select>
+  <select data-f="dfmax" aria-label="Price"><option value="0">Any price</option>${[10,15,20,25,30,40].map(v=>`<option value="${v}" ${f.max===v?'selected':''}>Up to $${v} adult meal</option>`).join('')}</select>
   <select data-f="dfsort" aria-label="Sort"><option value="price" ${so==='price'?'selected':''}>Cheapest first</option><option value="near" ${so==='near'?'selected':''}>Nearest first</option><option value="google" ${so==='google'?'selected':''}>Best Google rating</option><option value="ta" ${so==='ta'?'selected':''}>Best Tripadvisor rating</option></select>
   <select data-f="dffrom" aria-label="Distances from"><option value="now">From where I am</option><option value="next" ${f.from==='next'?'selected':''}>From my next ride</option></select></div>`;
  const head=`<div class="hd"><div><h1>Eat</h1><p>${DAYS[di][1]} · ${meal} budget left: <b>${usd(left)}</b> of ${usd(al)}${S.set.cur?' '+gbp(left):''} · distances from ${esc(o.l)}</p></div></div>`;
@@ -478,13 +503,13 @@ function viewDining(){
   const me=`<circle cx="${o.x}" cy="${o.y}" r="30" fill="var(--ink)" opacity=".12"/><circle cx="${o.x}" cy="${o.y}" r="10" fill="var(--ink)" stroke="#fff" stroke-width="4"/><text x="${o.x+16}" y="${o.y-14}" style="fill:var(--ink)">${S.df.from==='next'?'next stop':'you'}</text>`;
   return head+tools+`<div class="mapw"><div><div class="map"><svg viewBox="0 0 1000 700" role="img" aria-label="Schematic map of restaurants around Universal Orlando">${Z}${roads}${me}${pins}</svg></div>
    <div class="legend">${[['usf','Studios'],['ioa','Islands'],['epic','Epic'],['cw','CityWalk'],['hotel','Hotel'],['out','Outside the parks']].map(([k,l])=>`<span><i style="background:${PINC[k]}"></i>${l}</span>`).join('')}<span>Schematic, not to scale. The real app uses Google Maps.</span></div></div>
-   <div class="card" style="padding:10px 12px">${sel?`<div style="padding:4px 4px 10px;border-bottom:1px solid var(--line)"><div class="row"><b style="font:600 18px/1.2 Outfit,sans-serif">${esc(sel.n)}</b><span class="ty nw">${sel.type==='table'?'Table':'Quick'}</span></div><div class="mute" style="font-size:13.5px">${where(sel)} · ${esc(sel.cuisine)} · ${tvTxt(sel)}</div>${rate(sel)}<div class="row" style="margin-top:6px"><span><b class="fig2">≈ ${usd(allIn(sel))}</b> <span class="mute" style="font-size:13px">family, all-in</span></span><span class="nw ${allIn(sel)<=left?'ok':'up'}" style="font-weight:600;font-size:14px">${allIn(sel)<=left?'Fits '+meal.toLowerCase():'Over by '+usd(allIn(sel)-left)}</span></div><div class="addf" style="margin-top:8px">${btns(sel)}</div></div>`:''}
+   <div class="card" style="padding:10px 12px">${sel?`<div style="padding:4px 4px 10px;border-bottom:1px solid var(--line)"><div class="row"><b style="font:600 18px/1.2 Outfit,sans-serif">${esc(sel.n)}</b><span class="ty nw">${sel.type==='table'?'Table':'Quick'}</span></div><div class="mute" style="font-size:13.5px">${where(sel)} · ${esc(sel.cuisine)} · ${tvTxt(sel)}</div>${rate(sel)}<div class="row" style="margin-top:6px"><span><b class="fig2">≈ ${usd(allIn(sel))}</b> <span class="mute" style="font-size:13px">2 adults + 2 kids, all-in · ${SRCT[sel.src]}</span></span><span class="nw ${allIn(sel)<=left?'ok':'up'}" style="font-weight:600;font-size:14px">${allIn(sel)<=left?'Fits '+meal.toLowerCase():'Over by '+usd(allIn(sel)-left)}</span></div><div class="addf" style="margin-top:8px">${btns(sel)}</div></div>`:''}
     <div class="plist">${shown.map((r,k)=>`<button type="button" class="prow ${r===sel?'on':''}" data-a="pin" data-n="${REST.indexOf(r)}"><span class="pn" style="background:${PINC[r.park]}">${k+1}</span><span><b>${esc(r.n)}</b><br><span class="mute" style="font-size:13px">${where(r)} · G ${r.g.toFixed(1)} · TA ${r.ta.toFixed(1)}</span></span><span class="mute" style="font-size:13.5px;text-align:right">${tvTxt(r)}<br>≈ ${usd(allIn(r))}</span></button>`).join('')||'<div class="empty">No places match these filters.</div>'}</div></div></div>`+foot;
  }
  return head+tools+`<div class="rgrid">${list.map(r=>{const a=allIn(r),fit=a<=left;return `<div class="card rc"><div class="row"><b style="font:600 17px/1.2 Outfit,sans-serif">${esc(r.n)}</b><span class="ty nw">${r.type==='table'?'Table':'Quick'}</span></div><div class="mute" style="font-size:13.5px">${where(r)} · ${esc(r.cuisine)} · ${tvTxt(r)}</div>
   ${rate(r)}
-  <div class="row" style="margin-top:10px;align-items:flex-end"><span><span class="mute" style="font-size:13px">~$${r.pp} pp · family ${usd(r.pp*4)}</span><br><b class="fig2">≈ ${usd(a)}</b> <span class="mute" style="font-size:13px">all-in</span></span><span class="nw ${fit?'ok':'up'}" style="font-size:14px;font-weight:600">${fit?'Fits '+meal.toLowerCase():'Over by '+usd(a-left)}</span></div>
-  <div class="mute" style="font-size:12.5px">incl. ${Math.round(TAX*1000)/10}% tax${r.type==='table'?' + 20% tip · book ahead':''}</div>
+  <div class="row" style="margin-top:10px;align-items:flex-end"><span><span class="mute" style="font-size:13px">~${usd(r.a)} adult · ~${usd(r.k)} child, with drink</span><br><b class="fig2">≈ ${usd(a)}</b> <span class="mute" style="font-size:13px">all-in</span></span><span class="nw ${fit?'ok':'up'}" style="font-size:14px;font-weight:600">${fit?'Fits '+meal.toLowerCase():'Over by '+usd(a-left)}</span></div>
+  <div class="mute" style="font-size:12.5px">2 adults + 2 kids, incl. ${Math.round(TAX*1000)/10}% tax${r.type==='table'?' + 20% tip · book ahead':''} · ${SRCT[r.src]}</div>
   <div class="addf" style="margin-top:10px">${btns(r)}</div></div>`}).join('')||'<div class="empty">No places match these filters.</div>'}</div>`+foot;
 }
 const gbp=n=>`<span class="mute nw">≈ £${Math.round(n*S.set.rate).toLocaleString('en-GB')}</span>`;
@@ -684,7 +709,7 @@ function viewMore(){
    <div id="impw" hidden style="margin-top:10px"><textarea id="impt" rows="4" style="width:100%;font:13px ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink)" placeholder="Paste the copied data here"></textarea><div class="addf"><button type="button" class="btn" data-a="imp">Load it</button></div></div>
    <p id="expmsg" class="mute" style="margin:8px 0 0;font-size:13.5px" aria-live="polite"></p>
    <div class="addf"><button type="button" class="btn ghost" data-a="reset">Reset to sample trip</button></div></div>
-  <div class="card"><h2>About</h2><p class="mute" style="margin:0">First phone version. Waits are estimates from sample historic patterns, not live data. Restaurants, prices and spends are samples. Not affiliated with Universal.</p></div>
+  <div class="card"><h2>About</h2><p class="mute" style="margin:0">First phone version. Waits are estimates from sample historic patterns, not live data. Restaurant prices come from current menus (Universal's own menus where published, otherwise 2026 menu guides; outside chains are estimates), checked 6 Dec 2026, and can change. Ratings are samples. Not affiliated with Universal.</p></div>
  </div>`;
 }
 document.addEventListener('click',async e=>{
