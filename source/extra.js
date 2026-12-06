@@ -46,7 +46,7 @@ function viewMore(){
    <div id="impw" hidden style="margin-top:10px"><textarea id="impt" rows="4" style="width:100%;font:13px ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink)" placeholder="Paste the copied data here"></textarea><div class="addf"><button type="button" class="btn" data-a="imp">Load it</button></div></div>
    <p id="expmsg" class="mute" style="margin:8px 0 0;font-size:13.5px" aria-live="polite"></p>
    <div class="addf"><button type="button" class="btn ghost" data-a="reset">Reset to sample trip</button></div></div>
-  <div class="card"><h2>About</h2><p class="mute" style="margin:0">First phone version. Waits are estimates from sample historic patterns, not live data. Restaurants, prices and spends are samples. Not affiliated with Universal.</p></div>
+  <div class="card"><h2>About</h2><p class="mute" style="margin:0">First phone version. Waits are estimates from sample historic patterns, not live data. Restaurant prices come from current menus (Universal's own menus where published, otherwise 2026 menu guides; outside chains are estimates), checked 6 Dec 2026, and can change. Ratings are samples. Not affiliated with Universal.</p></div>
  </div>`;
 }
 document.addEventListener('click',async e=>{

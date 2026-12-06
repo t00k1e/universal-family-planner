@@ -12,7 +12,7 @@ An installable web app (PWA). One set of files runs on iPhone and Android: open 
 - Plan my day with no must-dos picked uses the most popular rides for that park, which you can then change.
 - Works offline. The service worker keeps the app on the phone. Spends logged with no signal are queued and marked synced when signal returns.
 - Data is saved on each phone. More → Your data copies it to another phone. Family sync comes later.
-- Waits, crowd levels and restaurants are samples: waits are estimates, not live Universal data. Not affiliated with Universal.
+- Waits, crowd levels and restaurant ratings are samples (restaurant prices are real, see below): waits are estimates, not live Universal data. Not affiliated with Universal.
 
 ## Top 3 day plan (added 1 Dec 2026)
 
@@ -35,6 +35,14 @@ An installable web app (PWA). One set of files runs on iPhone and Android: open 
 - Ride cards use a small round icon instead of the big colour block; on Eat, Add to plan, Log spend and Directions are text buttons.
 - Today's subtitle is shorter (the ribbon already names the parks) and the repeated "historic estimate" note under Next up is gone; the EST tag still marks estimates.
 - Nothing else changed. Built by `source/build5.py` (safe to run again); run it after `build4.py`.
+
+## Real restaurant prices (added 6 Dec 2026)
+
+- Eat now uses prices from current menus instead of sample figures. Each place shows a typical adult meal (a usual main plus a fountain drink) and a kids' meal with a drink.
+- The all-in figure is for 2 adults and 2 kids, with 6.5% tax, plus a 20% tip at table service. Log spend starts from that figure.
+- Each card says where its price comes from: Universal's own menu, a 2026 menu-price guide, or our estimate where no menu prices are published (Croissant Moon, Lard Lad, the Dockside food court and the chains outside the parks).
+- The price filter is now per adult meal and goes up to $40. Ratings are still samples.
+- Figures and sources are in `source/build6.py` (safe to run again; run it after `build5.py`).
 
 ## Files
 
@@ -62,7 +70,7 @@ It needs to be served over https so phones will install it. Pick one option:
 
 ## Updating
 
-Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v12` now) so old copies are cleared.
+Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v13` now) so old copies are cleared.
 
 ## Next steps
 
