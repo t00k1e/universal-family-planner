@@ -50,6 +50,11 @@ An installable web app (PWA). One set of files runs on iPhone and Android: open 
 - Directions opens Google Maps with directions to the place, walking or driving to match the time shown.
 - Built by `source/build7.py` (safe to run again); run it after `build6.py`.
 
+## Menu links (added 7 Dec 2026)
+
+- Each place on Eat has a Menu link next to Directions. It opens Universal's own menu page where there is one, the chain's menu for places outside the parks, or a web search for the menu otherwise (Circus McGurkus, Louie's, Lard Lad, Pizza Moon, Bigfire, the Dockside food court).
+- The links are in `source/build8.py` (safe to run again; run it after `build7.py`).
+
 ## Files
 
 | File | What it is |
@@ -76,7 +81,7 @@ It needs to be served over https so phones will install it. Pick one option:
 
 ## Updating
 
-Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v14` now) so old copies are cleared.
+Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v15` now) so old copies are cleared.
 
 ## Next steps
 
