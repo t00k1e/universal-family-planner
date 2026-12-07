@@ -55,6 +55,13 @@ An installable web app (PWA). One set of files runs on iPhone and Android: open 
 - Each place on Eat has a Menu link next to Directions. It opens Universal's own menu page where there is one, the chain's menu for places outside the parks, or a web search for the menu otherwise (Circus McGurkus, Louie's, Lard Lad, Pizza Moon, Bigfire, the Dockside food court).
 - The links are in `source/build8.py` (safe to run again; run it after `build7.py`).
 
+## Disney Springs (added 7 Dec 2026)
+
+- Eat lists 17 Disney Springs restaurants and bars, with menu prices, Menu links and Google Maps directions. Pick Disney Springs in the Where filter, or Bars in the service filter.
+- Disney Springs is about 25 minutes' drive from Universal, so it counts as a drive in the times and nearest-first order.
+- A bar's adult price is a cocktail plus a small plate; a 20% tip is added as at table service.
+- Built by `source/build9.py` (safe to run again; run it after `build8.py`).
+
 ## Files
 
 | File | What it is |
@@ -81,7 +88,7 @@ It needs to be served over https so phones will install it. Pick one option:
 
 ## Updating
 
-Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v15` now) so old copies are cleared.
+Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v16` now) so old copies are cleared.
 
 ## Next steps
 
