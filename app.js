@@ -485,7 +485,39 @@ const PLACE={usf:'Studios',ioa:'Islands',epic:'Epic',cw:'CityWalk',hotel:'Hotel'
 const TAX=.065,TIP=.2;
 const SRCT={u:'Universal menu prices, Dec 2026',g:'menu prices from 2026 guides',e:'price estimate'};
 const allIn=r=>Math.round((2*r.a+2*r.k)*(1+TAX+(r.type!=='quick'?TIP:0)));
+// Near me (source/build10.py): approximate coordinates and the phone's GPS. Location stays on the phone.
+const LL={"Mythos Restaurant":[28.4733,-81.4724],"Confisco Grille":[28.4722,-81.4691],"Three Broomsticks":[28.4727,-81.4741],"Thunder Falls Terrace":[28.4706,-81.4737],"Croissant Moon Bakery":[28.4725,-81.4686],"Circus McGurkus Cafe Stoo-pendous":[28.4737,-81.47],"Leaky Cauldron":[28.48,-81.47],"Finnegan’s Bar & Grill":[28.4779,-81.468],"Krusty Burger":[28.4762,-81.4708],"Louie’s Italian":[28.4783,-81.4686],"Mel’s Drive-In":[28.4746,-81.4677],"Lard Lad Donuts":[28.476,-81.4711],"The Toadstool Cafe":[28.4321,-81.4476],"Mead Hall":[28.4281,-81.447],"The Burning Blade Tavern":[28.4321,-81.4431],"Pizza Moon":[28.4305,-81.4455],"Atlantic":[28.4296,-81.4441],"Bigfire":[28.4731,-81.4672],"The Toothsome Chocolate Emporium":[28.4735,-81.4664],"Dockside food court":[28.4571,-81.4686],"McDonald's":[28.4836,-81.4596],"Chick-fil-A":[28.4866,-81.4581],"Wendy's":[28.4881,-81.4578],"Taco Bell":[28.4851,-81.4588],"Denny's":[28.4821,-81.46],"Five Guys":[28.4505,-81.4705],"Chipotle":[28.4495,-81.4715],"Starbucks":[28.452,-81.4696],"IHOP":[28.456,-81.4661],"Olive Garden":[28.448,-81.472],"The Boathouse":[28.3705,-81.5184],"Chef Art Smith’s Homecomin’":[28.3711,-81.5179],"Raglan Road Irish Pub":[28.3712,-81.5195],"T-REX":[28.3725,-81.515],"Rainforest Cafe":[28.3727,-81.516],"Paddlefish":[28.3703,-81.5201],"Morimoto Asia":[28.37,-81.5206],"Jaleo":[28.3695,-81.5213],"Enzo’s Hideaway":[28.3709,-81.5199],"Earl of Sandwich":[28.372,-81.5155],"Chicken Guy!":[28.3699,-81.5186],"Blaze Pizza":[28.3685,-81.524],"Gideon’s Bakehouse":[28.3701,-81.5183],"Jock Lindsey’s Hangar Bar":[28.3707,-81.5192],"Wine Bar George":[28.3713,-81.5188],"Dockside Margaritas":[28.3725,-81.5145],"The Edison":[28.3708,-81.519]};
+REST.forEach(r=>{const p=LL[r.n];if(p){r.lat=p[0];r.lng=p[1]}});
+const GEO={st:'idle',p:null,at:0};
+const PARKBOX={usf:[28.4725,-81.4735,28.4820,-81.4640],ioa:[28.4675,-81.4760,28.4755,-81.4680],epic:[28.4250,-81.4510,28.4350,-81.4400]};
+const hav=(a,b,c,d)=>{const t=Math.PI/180,x=Math.sin((c-a)*t/2)**2+Math.cos(a*t)*Math.cos(c*t)*Math.sin((d-b)*t/2)**2;return 12742000*Math.asin(Math.sqrt(x))};
+function geoGet(force){
+ if(!('geolocation' in navigator)){GEO.st='none';return}
+ if(GEO.st==='wait')return;
+ if(!force&&GEO.st!=='idle'&&!(GEO.st==='ok'&&Date.now()-GEO.at>120000))return;
+ GEO.st='wait';
+ const done=()=>{if(route()==='dining')render()};
+ navigator.geolocation.getCurrentPosition(p=>{GEO.st='ok';GEO.p={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};GEO.at=Date.now();done()},
+  e=>{GEO.st=e.code===1?'denied':'fail';GEO.at=Date.now();done()},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+}
+function gpsTrav(r,g){const d=hav(g.lat,g.lng,r.lat,r.lng),inP=Object.values(PARKBOX).some(b=>g.lat>=b[0]&&g.lat<=b[2]&&g.lng>=b[1]&&g.lng<=b[3]);
+ return d<=2000?{m:Math.max(1,Math.round(d*1.3/70)),mode:'walk',d}:{m:Math.round(5+d*1.35/1000*1.3+(inP?15:0)),mode:'drive',d}}
+const miles=d=>{const mi=d/1609.34;return mi<0.1?Math.max(10,Math.round(d*1.094/10)*10)+' yd':mi<10?mi.toFixed(1)+' mi':Math.round(mi).toLocaleString('en-GB')+' mi'};
+function gpsState(){
+ if(GEO.st==='ok'){const near=Math.min(...REST.filter(r=>r.lat).map(r=>hav(GEO.p.lat,GEO.p.lng,r.lat,r.lng)));return near>50000?{k:'away',d:hav(GEO.p.lat,GEO.p.lng,28.4752,-81.4664)}:{k:'ok'}}
+ return{k:GEO.st}}
+function gpsNote(gs){
+ const btn=t=>` <button type="button" class="btn ghost" data-a="dgps" style="padding:2px 10px;min-height:0;font-size:13px">${t}</button>`;
+ const age=GEO.at?Math.round((Date.now()-GEO.at)/60000):0;
+ const msg=gs.k==='ok'?`Near me: using your location (accurate to about ${Math.max(5,Math.round(GEO.p.acc/5)*5)} m), ${age<1?'just now':age+' min ago'}.`+btn('Update')
+  :gs.k==='wait'||gs.k==='idle'?'Near me: finding where you are…'
+  :gs.k==='denied'?'Near me: location is blocked for this app, so distances are from your plan instead. To allow it on iPhone: Settings → Privacy &amp; Security → Location Services → Safari Websites → While Using. On Android: Settings → Location → App permissions → Chrome → Allow.'+btn('Try again')
+  :gs.k==='away'?`Near me: you’re about ${miles(gs.d)} from Universal Orlando, so distances are from your plan until you’re there.`+btn('Update')
+  :gs.k==='none'?'Near me: this browser can’t share your location, so distances are from your plan.'
+  :'Near me: couldn’t get a GPS fix, so distances are from your plan. Stepping outside or waiting a moment usually helps.'+btn('Try again');
+ return `<p class="mute" role="status" style="font-size:13px;margin:0 0 12px">${msg}</p>`}
 function origin(){const di=S.day,m=S.clock;const mode=S.df.from||'now';
+ if(mode==='gps'&&gpsState().k==='ok')return{gps:true,l:'you (GPS)'};
  if(mode==='next'){const nx=items(di).find(i=>!i.done&&i.t>=m&&i.ride);if(nx){const r=RID[nx.ride];const z=ZONES[r.park];return{z:r.park,x:z.x+z.w/2,y:z.y+z.h/2,l:'next stop: '+SHORT[r.id]+' at '+fmt(nx.t)}}}
  const p=parkAt(di,m);if(p&&m>=PARKS[p].open-60&&m<PARKS[p].close+60){const z=ZONES[p];return{z:p,x:z.x+z.w/2,y:z.y+z.h/2,l:'you, in '+PARKS[p].short+' (demo position)'}}
  const z=ZONES.hotel;return{z:'hotel',x:z.x+z.w/2,y:z.y+z.h/2,l:'you, at the hotel (demo position)'}}
@@ -496,13 +528,15 @@ const PINC={usf:'var(--usf)',ioa:'var(--ioa)',epic:'var(--epic)',cw:'var(--cw)',
 function viewDining(){
  const di=S.day,f=S.df,meal=f.meal||mealNow();
  const al=S.alloc[meal]||0,used=(S.ex[di]||[]).filter(e=>e.cat===meal).reduce((s,e)=>s+e.amt,0),left=al-used;
+ if(f.from==='gps')setTimeout(()=>geoGet(),0);
+ const gs=f.from==='gps'?gpsState():null;
  const o=origin();
  let list=REST.filter(r=>inScope(r,f.park||'all')&&(f.type==='all'||r.type===f.type)&&(!f.max||r.pp<=f.max));
  if(meal==='Breakfast')list=list.filter(r=>r.type==='quick'||r.cuisine==='Breakfast'||r.cuisine==='Diner');else list=list.filter(r=>r.cuisine!=='Snacks'&&r.cuisine!=='Bakery'&&r.cuisine!=='Breakfast');
- list.forEach(r=>{r.tv=trav(r,o)});
+ list.forEach(r=>{r.tv=o.gps&&r.lat?gpsTrav(r,GEO.p):trav(r,o)});
  const so=f.sort||'near';
  list.sort(so==='google'?(a,b)=>b.g-a.g||b.gn-a.gn:so==='ta'?(a,b)=>b.ta-a.ta||b.tan-a.tan:so==='near'?(a,b)=>a.tv.m+(a.tv.mode==='drive'?5:0)-(b.tv.m+(b.tv.mode==='drive'?5:0)):(a,b)=>allIn(a)-allIn(b));
- const tvTxt=r=>`<span class="nw">${r.tv.m} min ${r.tv.mode}</span>`;
+ const tvTxt=r=>`<span class="nw">${r.tv.m} min ${r.tv.mode}${r.tv.d!=null?' · '+miles(r.tv.d):''}</span>`;
  const where=r=>r.park==='ds'?'Disney Springs':r.park==='out'?esc(r.area)+(r.ff?' · fast food':''):esc(PLACE[r.park])+' · '+esc(r.area);
  const tools=`<div class="tool">
   <div class="seg" role="group" aria-label="Meal">${['Breakfast','Lunch','Dinner'].map(x=>`<button type="button" class="${x===meal?'on':''}" data-a="dmeal" data-m="${x}">${x}</button>`).join('')}</div>
@@ -510,11 +544,11 @@ function viewDining(){
   <select data-f="dftype" aria-label="Service"><option value="all">All places</option><option value="quick" ${f.type==='quick'?'selected':''}>Quick service</option><option value="table" ${f.type==='table'?'selected':''}>Table service</option><option value="bar" ${f.type==='bar'?'selected':''}>Bars</option></select>
   <select data-f="dfmax" aria-label="Price"><option value="0">Any price</option>${[10,15,20,25,30,40].map(v=>`<option value="${v}" ${f.max===v?'selected':''}>Up to $${v} adult meal</option>`).join('')}</select>
   <select data-f="dfsort" aria-label="Sort"><option value="near" ${so==='near'?'selected':''}>Nearest first</option><option value="price" ${so==='price'?'selected':''}>Cheapest first</option><option value="google" ${so==='google'?'selected':''}>Best Google rating</option><option value="ta" ${so==='ta'?'selected':''}>Best Tripadvisor rating</option></select>
-  <select data-f="dffrom" aria-label="Distances from"><option value="now">From where I am</option><option value="next" ${f.from==='next'?'selected':''}>From my next ride</option></select></div>`;
+  <select data-f="dffrom" aria-label="Distances from"><option value="gps" ${f.from==='gps'?'selected':''}>Near me (GPS)</option><option value="now" ${(f.from||'now')==='now'?'selected':''}>From my plan</option><option value="next" ${f.from==='next'?'selected':''}>From my next ride</option></select></div>`+(gs?gpsNote(gs):'');
  const head=`<div class="hd"><div><h1>Eat</h1><p>${DAYS[di][1]} · ${meal} budget left: <b>${usd(left)}</b> of ${usd(al)}${S.set.cur?' '+gbp(left):''} · distances from ${esc(o.l)}</p></div></div>`;
  const rate=r=>`<div class="rate"><span title="Google rating (sample)"><span class="mute">Google</span> <b>${r.g.toFixed(1)}</b> <span class="stars">★</span> <span class="mute">(${r.gn.toLocaleString('en-US')})</span></span><span title="Tripadvisor rating (sample)"><span class="mute">Tripadvisor</span> <b>${r.ta.toFixed(1)}</b> ${bub(r.ta)} <span class="mute">(${r.tan.toLocaleString('en-US')})</span></span></div>`;
  const btns=r=>`<button type="button" class="btn ghost" data-a="dplan" data-n="${REST.indexOf(r)}" data-m="${meal}">Add to plan</button><button type="button" class="btn ghost" data-a="dspend" data-n="${REST.indexOf(r)}" data-m="${meal}">Log spend</button><a class="btn ghost" style="text-decoration:none;display:inline-grid;place-items:center" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(r.n+(r.park==='ds'?', Disney Springs, Lake Buena Vista':r.park==='epic'?', Epic Universe':['usf','ioa','cw'].includes(r.park)?', Universal Orlando Resort':r.park==='out'?', '+r.area:'')+', Orlando, FL')}&travelmode=${r.tv&&r.tv.mode==='drive'?'driving':'walking'}" target="_blank" rel="noopener" aria-label="Directions to ${esc(r.n)} in Google Maps">Directions ↗</a><a class="btn ghost" style="text-decoration:none;display:inline-grid;place-items:center" href="${menuUrl(r)}" target="_blank" rel="noopener" aria-label="${esc(r.n)} menu">Menu ↗</a>`;
- const foot=`<p class="mute" style="font-size:13px">Nearest first, from ${esc(o.l)}. Times are rough: drive times from inside a park include about 15 minutes to get out to the car or bus. Directions opens Google Maps. Prices are from current menus (see each card); ratings are samples.</p>`;
+ const foot=`<p class="mute" style="font-size:13px">${o.gps?'Near me uses your phone’s location (only on this phone, never sent anywhere) and approximate positions for each place: walks are for places within about 2 km, drives beyond that.':'Nearest first, from '+esc(o.l)+'.'} Times are rough: drive times from inside a park include about 15 minutes to get out to the car or bus. Directions opens Google Maps. Prices are from current menus (see each card); ratings are samples.</p>`;
  return head+tools+`<div class="rgrid">${list.map(r=>{const a=allIn(r),fit=a<=left;return `<div class="card rc"><div class="row"><b style="font:600 17px/1.2 Outfit,sans-serif">${esc(r.n)}</b><span class="ty nw">${r.type==='table'?'Table':r.type==='bar'?'Bar':'Quick'}</span></div><div class="mute" style="font-size:13.5px">${where(r)} · ${esc(r.cuisine)} · ${tvTxt(r)}</div>
   ${rate(r)}
   <div class="row" style="margin-top:10px;align-items:flex-end"><span><span class="mute" style="font-size:13px">~${usd(r.a)} adult · ~${usd(r.k)} child${r.type==='bar'?' (adult price includes a cocktail)':', with drink'}</span><br><b class="fig2">≈ ${usd(a)}</b> <span class="mute" style="font-size:13px">all-in</span></span><span class="nw ${fit?'ok':'up'}" style="font-size:14px;font-weight:600">${fit?'Fits '+meal.toLowerCase():'Over by '+usd(a-left)}</span></div>
@@ -997,6 +1031,7 @@ document.addEventListener('click',e=>{
  if(a==='up'||a==='down'){const L=items(di),k=L.findIndex(x=>x.id===id),o=L[a==='up'?k-1:k+1];if(o){const tt=o.t;o.t=L[k].t;L[k].t=tt;render()}}
  if(a==='bday'){S.follow=false;S.day=+t.dataset.d;S.qpark=null;render()}
  if(a==='dmeal'){S.df.meal=t.dataset.m;render()}
+ if(a==='dgps'){geoGet(true);render()}
  if(a==='dplan'){const r=REST[+t.dataset.n],ml=t.dataset.m;(S.it[di]||(S.it[di]=[])).push({id:uid(),t:ml==='Breakfast'?480:ml==='Lunch'?750:1110,type:'meal',title:ml+' at '+r.n,ride:null,done:false});render()}
  if(a==='dspend'){const r=REST[+t.dataset.n];openModal({amt:allIn(r),cat:t.dataset.m,where:r.n})}
 });
@@ -1022,7 +1057,7 @@ document.addEventListener('change',e=>{
   if(f==='dftype')S.df.type=v;
   if(f==='dfmax')S.df.max=+v;
   if(f==='dfsort')S.df.sort=v;
-  if(f==='dffrom')S.df.from=v;
+  if(f==='dffrom'){S.df.from=v;if(v==='gps'){S.df.sort='near';geoGet(true)}}
   if(f==='exc'){const x=S.ex[di].find(x=>x.id===el.dataset.id);if(x)x.cat=v}
   if(f==='exa'){const x=S.ex[di].find(x=>x.id===el.dataset.id);const n=parseFloat(v);if(x&&n>=0)x.amt=Math.round(n*100)/100}
   if(f==='al'){const n=parseFloat(v);if(n>=0)S.alloc[el.dataset.c]=n}

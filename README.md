@@ -62,6 +62,14 @@ An installable web app (PWA). One set of files runs on iPhone and Android: open 
 - A bar's adult price is a cocktail plus a small plate; a 20% tip is added as at table service.
 - Built by `source/build9.py` (safe to run again; run it after `build8.py`).
 
+## Near me (added 8 Dec 2026)
+
+- On Eat, set **Distances from** to **Near me (GPS)**. The phone asks once for permission to use your location; the list then sorts nearest first by real distance, with a walk time (or a drive time beyond about 2 km) and the distance in miles.
+- If location is blocked, there's no GPS fix, or you're not in Orlando yet, Eat says so (with how to allow location) and uses your plan position instead. **Update** gets a fresh fix.
+- Your location stays on the phone: it isn't saved or sent anywhere.
+- Each place has approximate coordinates (to within about 50 to 100 m). Chains outside the parks use one representative branch.
+- Built by `source/build10.py` (safe to run again; run it after `build9.py`).
+
 ## Files
 
 | File | What it is |
@@ -88,7 +96,7 @@ It needs to be served over https so phones will install it. Pick one option:
 
 ## Updating
 
-Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v16` now) so old copies are cleared.
+Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v17` now) so old copies are cleared.
 
 ## Next steps
 
