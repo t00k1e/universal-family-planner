@@ -1,5 +1,5 @@
 // Offline support: keeps the app shell on the phone so the plan opens without signal.
-const CACHE = 'fhp-v16';
+const CACHE = 'fhp-v17';
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => {
