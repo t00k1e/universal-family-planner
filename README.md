@@ -70,6 +70,15 @@ An installable web app (PWA). One set of files runs on iPhone and Android: open 
 - Each place has approximate coordinates (to within about 50 to 100 m). Chains outside the parks use one representative branch.
 - Built by `source/build10.py` (safe to run again; run it after `build9.py`).
 
+## Getting around (added 14 Dec 2026)
+
+- **More → Getting around** (or the sidebar on wide screens) shows how to get from Dockside Inn and Suites to the parks and 12 nearby places.
+- Free resort buses to CityWalk (for Studios and Islands), Epic Universe and Volcano Bay, with a "leave by" time for the day's first park, allowing for early entry.
+- I-RIDE Trolley (Red and Green Lines) for ICON Park, Pointe Orlando and WonderWorks, SeaWorld and Aquatica and both Premium Outlets, with fares and passes worked out for the four of you.
+- LYNX buses for the Florida Mall, downtown Orlando and the airport, plus SuperStar Shuttle, and taxi or rideshare for Disney Springs.
+- Each place has **Directions**, which opens Google Maps public-transport directions from the hotel, and I-RIDE places link to the live trolley tracker.
+- Facts were checked on 14 Dec 2026 (Universal, Orlando Informer, TouringPlans, I-RIDE, LYNX); holiday timetables can change. Built by `source/build11.py` (safe to run again; run it after `build10.py`).
+
 ## Files
 
 | File | What it is |
@@ -96,7 +105,7 @@ It needs to be served over https so phones will install it. Pick one option:
 
 ## Updating
 
-Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v17` now) so old copies are cleared.
+Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v18` now) so old copies are cleared.
 
 ## Next steps
 

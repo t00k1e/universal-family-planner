@@ -570,3 +570,6 @@ tbody tr.sel{box-shadow:inset 2px 0 0 var(--sea2)}
 }
 @media(max-width:600px){.nxw{font-size:42px}}
 /* ==== minimal:end */
+/* transport (build11) */
+.tpm{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tpm span{font-size:12px;font-weight:600;background:var(--soft);color:var(--ink);border-radius:99px;padding:2px 9px}
