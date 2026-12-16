@@ -30,7 +30,7 @@ function tripCard(){
  <p class="mute" id="tripmsg" aria-live="polite" style="font-size:13.5px;margin:6px 0 0">${tripMsg||`${DAYS.length} days, ${longDate(a)} to ${longDate(b)}. Each park day starts with a suggested park you can change on Plan. Crowd levels and weather for new dates are rough samples.`}</p>`;
 }
 function useTrip(start,end){
- S.trip={start,end};S.it={};S.ex={};S.must={};S.pp={};S.crowd={};S.xp={};S.obs={};S.olog=[];S.day=0;S.follow=true;
+ S.trip={start,end};S.it={};S.ex={};S.must={};S.pp={};S.crowd={};S.xp={};S.obs={};S.olog=[];S.t3={};S.day=0;S.follow=true;
  applyTrip();syncLive();tripPending=null;tripMsg=`Trip set: ${DAYS.length} days from ${longDate(start)}. Open Must-dos to pick rides, then Plan my day.`;render();fetchFC(true);
 }
 document.addEventListener('click',e=>{

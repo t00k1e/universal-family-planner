@@ -83,13 +83,13 @@ const TRIPS=[
  {n:'Orlando International Airport (MCO)',g:'further',m:['Shuttle','LYNX','Taxi'],ll:[28.4312,-81.3081],t:'25 to 35 min by shuttle or taxi',c:'SuperStar Shuttle from $39 per adult return',dest:'Orlando International Airport',
   what:'For arrival and departure days',
   how:'SuperStar Shuttle runs between the airport and the Universal hotels (fees apply). Book before you travel on (800) 823-4733. LYNX Link 42 also runs from Destination Parkway on south International Drive to the airport about every 30 minutes, but it is slow with luggage.',
-  tip:'Allow extra time on 8 Jan: holiday departures are busy.'}
+  tip:'Allow extra time on departure day: holiday departures are busy.'}
 ];
 const TGRP=[['all','All'],['resort','Resort bus'],['idrive','I-Drive'],['further','Further']];
 const tMiles=ll=>{const R=3958.8,r=x=>x*Math.PI/180,a=Math.sin(r(ll[0]-HOTEL.ll[0])/2)**2+Math.cos(r(HOTEL.ll[0]))*Math.cos(r(ll[0]))*Math.sin(r(ll[1]-HOTEL.ll[1])/2)**2;return 2*R*Math.asin(Math.sqrt(a))};
 const tDir=x=>`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(HOTEL.n+', '+HOTEL.a)}&destination=${encodeURIComponent(x.dest)}&travelmode=${x.m[0]==='Taxi'?'driving':'transit'}`;
 function tLeave(di){
- const d=DAYS[di],p=d&&d[2]&&d[2][0]&&d[2][0][0];if(!p||!PARKS[p])return '';
+ const d=DAYS[di],P=ps(di),p=P[0]&&P[0][0];if(!p||!PARKS[p])return '';
  const epa=S.set&&S.set.epa!==false,open=PARKS[p].open-(epa?60:0),bus=p==='epic'?25:30,leave=open-bus-10,first=open-60;
  return `<div class="card"><h2>${esc(d[1])}: ${esc(PARKS[p].name)}</h2>
   <div class="row" style="align-items:flex-end;margin-top:4px"><span><span class="mute" style="font-size:13px">Leave the hotel by about</span><br><b class="fig2">${fmt(leave)}</b></span><span class="mute nw" style="font-size:13.5px;text-align:right">${epa?'Early entry':'Opens'} ${fmt(open)}<br>First bus about ${fmt(first)}</span></div>

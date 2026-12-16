@@ -79,6 +79,11 @@ An installable web app (PWA). One set of files runs on iPhone and Android: open 
 - Each place has **Directions**, which opens Google Maps public-transport directions from the hotel, and I-RIDE places link to the live trolley tracker.
 - Facts were checked on 14 Dec 2026 (Universal, Orlando Informer, TouringPlans, I-RIDE, LYNX); holiday timetables can change. Built by `source/build11.py` (safe to run again; run it after `build10.py`).
 
+## Fixes (16 Dec 2026)
+
+- Getting around's "leave by" card follows the park on your plan; the calendar lines days up under the right weekday; Near me keeps your last position while it refreshes; new trip dates clear old Top 3 picks; Escape closes the Top 3 window.
+- Eat: between the hotel and CityWalk or the parks it shows the free resort bus (CityWalk about 25 min, Studios and Islands about 35, Epic about 25), as there's no walking path from Dockside. Directions opens public-transport directions for those.
+
 ## Files
 
 | File | What it is |
@@ -105,7 +110,7 @@ It needs to be served over https so phones will install it. Pick one option:
 
 ## Updating
 
-Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v18` now) so old copies are cleared.
+Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it.s `fhp-v20` now) so old copies are cleared.
 
 ## Next steps
 

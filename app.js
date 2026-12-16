@@ -69,7 +69,7 @@ function tripCard(){
  <p class="mute" id="tripmsg" aria-live="polite" style="font-size:13.5px;margin:6px 0 0">${tripMsg||`${DAYS.length} days, ${longDate(a)} to ${longDate(b)}. Each park day starts with a suggested park you can change on Plan. Crowd levels and weather for new dates are rough samples.`}</p>`;
 }
 function useTrip(start,end){
- S.trip={start,end};S.it={};S.ex={};S.must={};S.pp={};S.crowd={};S.xp={};S.obs={};S.olog=[];S.day=0;S.follow=true;
+ S.trip={start,end};S.it={};S.ex={};S.must={};S.pp={};S.crowd={};S.xp={};S.obs={};S.olog=[];S.t3={};S.day=0;S.follow=true;
  applyTrip();syncLive();tripPending=null;tripMsg=`Trip set: ${DAYS.length} days from ${longDate(start)}. Open Must-dos to pick rides, then Plan my day.`;render();fetchFC(true);
 }
 document.addEventListener('click',e=>{
@@ -335,7 +335,7 @@ function drawChart(){
 
 function viewCalendar(){
  return `<div class="hd"><div><h1>Calendar</h1><p>${DAYS.length} days, ${DAYS[0][1]} to ${DAYS[DAYS.length-1][1]}. Tap a day to open it on Today. Crowd levels are sample estimates and scale the historic wait estimates. Weather is the live Orlando forecast, which reaches about 16 days ahead.</p></div></div>
- <div class="cal">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<span class="h">${d}</span>`).join('')}
+ <div class="cal">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<span class="h">${d}</span>`).join('')}${'<span class="pad" aria-hidden="true"></span>'.repeat((new Date(DAYS[0][0]+'T12:00:00Z').getUTCDay()+6)%7)}
  ${DAYS.map((d,i)=>{const sp=spent(i);return `<button type="button" class="cd ${i===S.day?'on':''}" data-a="calday" data-d="${i}"><span class="row"><b>${d[1].split(' ')[1]}</b><span class="mute">Day ${i+1}</span></span><span class="cr ${ck(i)}">${CNAME[ck(i)]}</span><span class="mute" style="font-size:13px">${WX[i]?WX[i].hi+'°C · '+(WX[i].storm?WX[i].storm[2]+'% showers':(WX[i].code!=null?WMO(WX[i].code).toLowerCase():'dry')):'forecast later'}${xpOn(i)!=='none'?' · Express':''}</span><span>${ps(i).map(x=>'<span class="pdot" style="background:var(--'+x[0]+')"></span>').join('')}${esc(ps(i).map(x=>PARKS[x[0]].short).join(' + ')||(i===DAYS.length-1&&i>0?'Depart':'Rest'))}</span><span class="mute" style="font-size:13px">${items(i).length} planned${sp?' · '+usd(sp)+' spent':''}</span></button>`}).join('')}</div>`;
 }
 const TRAVEL={'ioa-usf':[15,'walk via CityWalk'],'epic-ioa':[25,'resort bus via Dockside'],'epic-usf':[25,'resort bus via Dockside']};
@@ -492,7 +492,7 @@ const GEO={st:'idle',p:null,at:0};
 const PARKBOX={usf:[28.4725,-81.4735,28.4820,-81.4640],ioa:[28.4675,-81.4760,28.4755,-81.4680],epic:[28.4250,-81.4510,28.4350,-81.4400]};
 const hav=(a,b,c,d)=>{const t=Math.PI/180,x=Math.sin((c-a)*t/2)**2+Math.cos(a*t)*Math.cos(c*t)*Math.sin((d-b)*t/2)**2;return 12742000*Math.asin(Math.sqrt(x))};
 function geoGet(force){
- if(!('geolocation' in navigator)){GEO.st='none';return}
+ if(!('geolocation' in navigator)){if(GEO.st!=='none'){GEO.st='none';if(route()==='dining')render()}return}
  if(GEO.st==='wait')return;
  if(!force&&GEO.st!=='idle'&&!(GEO.st==='ok'&&Date.now()-GEO.at>120000))return;
  GEO.st='wait';
@@ -501,10 +501,12 @@ function geoGet(force){
   e=>{GEO.st=e.code===1?'denied':'fail';GEO.at=Date.now();done()},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
 }
 function gpsTrav(r,g){const d=hav(g.lat,g.lng,r.lat,r.lng),inP=Object.values(PARKBOX).some(b=>g.lat>=b[0]&&g.lat<=b[2]&&g.lng>=b[1]&&g.lng<=b[3]);
+ if(hav(g.lat,g.lng,28.4571,-81.4686)<400&&BUSZ[r.park])return{m:BUSZ[r.park],mode:'bus',d};
+ if(r.park==='hotel'&&d>400&&(inP||hav(g.lat,g.lng,28.4733,-81.4668)<500))return{m:30,mode:'bus',d};
  return d<=2000?{m:Math.max(1,Math.round(d*1.3/70)),mode:'walk',d}:{m:Math.round(5+d*1.35/1000*1.3+(inP?15:0)),mode:'drive',d}}
 const miles=d=>{const mi=d/1609.34;return mi<0.1?Math.max(10,Math.round(d*1.094/10)*10)+' yd':mi<10?mi.toFixed(1)+' mi':Math.round(mi).toLocaleString('en-GB')+' mi'};
 function gpsState(){
- if(GEO.st==='ok'){const near=Math.min(...REST.filter(r=>r.lat).map(r=>hav(GEO.p.lat,GEO.p.lng,r.lat,r.lng)));return near>50000?{k:'away',d:hav(GEO.p.lat,GEO.p.lng,28.4752,-81.4664)}:{k:'ok'}}
+ if((GEO.st==='ok'||GEO.st==='wait')&&GEO.p){const near=Math.min(...REST.filter(r=>r.lat).map(r=>hav(GEO.p.lat,GEO.p.lng,r.lat,r.lng)));return near>50000?{k:'away',d:hav(GEO.p.lat,GEO.p.lng,28.4752,-81.4664)}:{k:'ok'}}
  return{k:GEO.st}}
 function gpsNote(gs){
  const btn=t=>` <button type="button" class="btn ghost" data-a="dgps" style="padding:2px 10px;min-height:0;font-size:13px">${t}</button>`;
@@ -521,7 +523,9 @@ function origin(){const di=S.day,m=S.clock;const mode=S.df.from||'now';
  if(mode==='next'){const nx=items(di).find(i=>!i.done&&i.t>=m&&i.ride);if(nx){const r=RID[nx.ride];const z=ZONES[r.park];return{z:r.park,x:z.x+z.w/2,y:z.y+z.h/2,l:'next stop: '+SHORT[r.id]+' at '+fmt(nx.t)}}}
  const p=parkAt(di,m);if(p&&m>=PARKS[p].open-60&&m<PARKS[p].close+60){const z=ZONES[p];return{z:p,x:z.x+z.w/2,y:z.y+z.h/2,l:'you, in '+PARKS[p].short+' (demo position)'}}
  const z=ZONES.hotel;return{z:'hotel',x:z.x+z.w/2,y:z.y+z.h/2,l:'you, at the hotel (demo position)'}}
-function trav(r,o){const d=Math.hypot(r.x-o.x,r.y-o.y)*3;const drive=r.z!==o.z&&(DRIVEZ.includes(r.z)||DRIVEZ.includes(o.z));return drive?{m:Math.round(6+d/350+(['usf','ioa','epic'].includes(o.z)?15:0)),mode:'drive'}:{m:Math.max(2,Math.round(d/75)),mode:'walk'}}
+// No walking path from Dockside: hotel to CityWalk, the parks or Epic is the free resort bus (wait + ride + walk to the gate).
+const BUSZ={cw:25,usf:35,ioa:35,epic:25};
+function trav(r,o){if((o.z==='hotel')!==(r.z==='hotel')){const x=o.z==='hotel'?r.z:o.z;if(BUSZ[x])return{m:BUSZ[x],mode:'bus'}}const d=Math.hypot(r.x-o.x,r.y-o.y)*3;const drive=r.z!==o.z&&(DRIVEZ.includes(r.z)||DRIVEZ.includes(o.z));return drive?{m:Math.round(6+d/350+(['usf','ioa','epic'].includes(o.z)?15:0)),mode:'drive'}:{m:Math.max(2,Math.round(d/75)),mode:'walk'}}
 const inScope=(r,v)=>v==='all'||v===r.park||(v==='inpark'&&['usf','ioa','epic'].includes(r.park))||(v==='ff'&&r.ff);
 function mealNow(){const m=S.clock;return m<630?'Breakfast':m<960?'Lunch':'Dinner'}
 const PINC={usf:'var(--usf)',ioa:'var(--ioa)',epic:'var(--epic)',cw:'var(--cw)',hotel:'var(--hotel)',out:'var(--out)'};
@@ -535,7 +539,7 @@ function viewDining(){
  if(meal==='Breakfast')list=list.filter(r=>r.type==='quick'||r.cuisine==='Breakfast'||r.cuisine==='Diner');else list=list.filter(r=>r.cuisine!=='Snacks'&&r.cuisine!=='Bakery'&&r.cuisine!=='Breakfast');
  list.forEach(r=>{r.tv=o.gps&&r.lat?gpsTrav(r,GEO.p):trav(r,o)});
  const so=f.sort||'near';
- list.sort(so==='google'?(a,b)=>b.g-a.g||b.gn-a.gn:so==='ta'?(a,b)=>b.ta-a.ta||b.tan-a.tan:so==='near'?(a,b)=>a.tv.m+(a.tv.mode==='drive'?5:0)-(b.tv.m+(b.tv.mode==='drive'?5:0)):(a,b)=>allIn(a)-allIn(b));
+ list.sort(so==='google'?(a,b)=>b.g-a.g||b.gn-a.gn:so==='ta'?(a,b)=>b.ta-a.ta||b.tan-a.tan:so==='near'?(a,b)=>a.tv.m+(a.tv.mode!=='walk'?5:0)-(b.tv.m+(b.tv.mode!=='walk'?5:0)):(a,b)=>allIn(a)-allIn(b));
  const tvTxt=r=>`<span class="nw">${r.tv.m} min ${r.tv.mode}${r.tv.d!=null?' · '+miles(r.tv.d):''}</span>`;
  const where=r=>r.park==='ds'?'Disney Springs':r.park==='out'?esc(r.area)+(r.ff?' · fast food':''):esc(PLACE[r.park])+' · '+esc(r.area);
  const tools=`<div class="tool">
@@ -547,8 +551,8 @@ function viewDining(){
   <select data-f="dffrom" aria-label="Distances from"><option value="gps" ${f.from==='gps'?'selected':''}>Near me (GPS)</option><option value="now" ${(f.from||'now')==='now'?'selected':''}>From my plan</option><option value="next" ${f.from==='next'?'selected':''}>From my next ride</option></select></div>`+(gs?gpsNote(gs):'');
  const head=`<div class="hd"><div><h1>Eat</h1><p>${DAYS[di][1]} · ${meal} budget left: <b>${usd(left)}</b> of ${usd(al)}${S.set.cur?' '+gbp(left):''} · distances from ${esc(o.l)}</p></div></div>`;
  const rate=r=>`<div class="rate"><span title="Google rating (sample)"><span class="mute">Google</span> <b>${r.g.toFixed(1)}</b> <span class="stars">★</span> <span class="mute">(${r.gn.toLocaleString('en-US')})</span></span><span title="Tripadvisor rating (sample)"><span class="mute">Tripadvisor</span> <b>${r.ta.toFixed(1)}</b> ${bub(r.ta)} <span class="mute">(${r.tan.toLocaleString('en-US')})</span></span></div>`;
- const btns=r=>`<button type="button" class="btn ghost" data-a="dplan" data-n="${REST.indexOf(r)}" data-m="${meal}">Add to plan</button><button type="button" class="btn ghost" data-a="dspend" data-n="${REST.indexOf(r)}" data-m="${meal}">Log spend</button><a class="btn ghost" style="text-decoration:none;display:inline-grid;place-items:center" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(r.n+(r.park==='ds'?', Disney Springs, Lake Buena Vista':r.park==='epic'?', Epic Universe':['usf','ioa','cw'].includes(r.park)?', Universal Orlando Resort':r.park==='out'?', '+r.area:'')+', Orlando, FL')}&travelmode=${r.tv&&r.tv.mode==='drive'?'driving':'walking'}" target="_blank" rel="noopener" aria-label="Directions to ${esc(r.n)} in Google Maps">Directions ↗</a><a class="btn ghost" style="text-decoration:none;display:inline-grid;place-items:center" href="${menuUrl(r)}" target="_blank" rel="noopener" aria-label="${esc(r.n)} menu">Menu ↗</a>`;
- const foot=`<p class="mute" style="font-size:13px">${o.gps?'Near me uses your phone’s location (only on this phone, never sent anywhere) and approximate positions for each place: walks are for places within about 2 km, drives beyond that.':'Nearest first, from '+esc(o.l)+'.'} Times are rough: drive times from inside a park include about 15 minutes to get out to the car or bus. Directions opens Google Maps. Prices are from current menus (see each card); ratings are samples.</p>`;
+ const btns=r=>`<button type="button" class="btn ghost" data-a="dplan" data-n="${REST.indexOf(r)}" data-m="${meal}">Add to plan</button><button type="button" class="btn ghost" data-a="dspend" data-n="${REST.indexOf(r)}" data-m="${meal}">Log spend</button><a class="btn ghost" style="text-decoration:none;display:inline-grid;place-items:center" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(r.n+(r.park==='ds'?', Disney Springs, Lake Buena Vista':r.park==='epic'?', Epic Universe':['usf','ioa','cw'].includes(r.park)?', Universal Orlando Resort':r.park==='out'?', '+r.area:'')+', Orlando, FL')}&travelmode=${r.tv&&r.tv.mode==='drive'?'driving':r.tv&&r.tv.mode==='bus'?'transit':'walking'}" target="_blank" rel="noopener" aria-label="Directions to ${esc(r.n)} in Google Maps">Directions ↗</a><a class="btn ghost" style="text-decoration:none;display:inline-grid;place-items:center" href="${menuUrl(r)}" target="_blank" rel="noopener" aria-label="${esc(r.n)} menu">Menu ↗</a>`;
+ const foot=`<p class="mute" style="font-size:13px">${o.gps?'Near me uses your phone’s location (only on this phone, never sent anywhere) and approximate positions for each place: walks are for places within about 2 km, drives beyond that.':'Nearest first, from '+esc(o.l)+'.'} Times are rough: between the hotel and CityWalk or the parks it’s the free resort bus (no walking path from Dockside), including about 10 minutes’ wait. Drive times from inside a park include about 15 minutes to get out to the car or bus. Directions opens Google Maps. Prices are from current menus (see each card); ratings are samples.</p>`;
  return head+tools+`<div class="rgrid">${list.map(r=>{const a=allIn(r),fit=a<=left;return `<div class="card rc"><div class="row"><b style="font:600 17px/1.2 Outfit,sans-serif">${esc(r.n)}</b><span class="ty nw">${r.type==='table'?'Table':r.type==='bar'?'Bar':'Quick'}</span></div><div class="mute" style="font-size:13.5px">${where(r)} · ${esc(r.cuisine)} · ${tvTxt(r)}</div>
   ${rate(r)}
   <div class="row" style="margin-top:10px;align-items:flex-end"><span><span class="mute" style="font-size:13px">~${usd(r.a)} adult · ~${usd(r.k)} child${r.type==='bar'?' (adult price includes a cocktail)':', with drink'}</span><br><b class="fig2">≈ ${usd(a)}</b> <span class="mute" style="font-size:13px">all-in</span></span><span class="nw ${fit?'ok':'up'}" style="font-size:14px;font-weight:600">${fit?'Fits '+meal.toLowerCase():'Over by '+usd(a-left)}</span></div>
@@ -1021,13 +1025,13 @@ const TRIPS=[
  {n:'Orlando International Airport (MCO)',g:'further',m:['Shuttle','LYNX','Taxi'],ll:[28.4312,-81.3081],t:'25 to 35 min by shuttle or taxi',c:'SuperStar Shuttle from $39 per adult return',dest:'Orlando International Airport',
   what:'For arrival and departure days',
   how:'SuperStar Shuttle runs between the airport and the Universal hotels (fees apply). Book before you travel on (800) 823-4733. LYNX Link 42 also runs from Destination Parkway on south International Drive to the airport about every 30 minutes, but it is slow with luggage.',
-  tip:'Allow extra time on 8 Jan: holiday departures are busy.'}
+  tip:'Allow extra time on departure day: holiday departures are busy.'}
 ];
 const TGRP=[['all','All'],['resort','Resort bus'],['idrive','I-Drive'],['further','Further']];
 const tMiles=ll=>{const R=3958.8,r=x=>x*Math.PI/180,a=Math.sin(r(ll[0]-HOTEL.ll[0])/2)**2+Math.cos(r(HOTEL.ll[0]))*Math.cos(r(ll[0]))*Math.sin(r(ll[1]-HOTEL.ll[1])/2)**2;return 2*R*Math.asin(Math.sqrt(a))};
 const tDir=x=>`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(HOTEL.n+', '+HOTEL.a)}&destination=${encodeURIComponent(x.dest)}&travelmode=${x.m[0]==='Taxi'?'driving':'transit'}`;
 function tLeave(di){
- const d=DAYS[di],p=d&&d[2]&&d[2][0]&&d[2][0][0];if(!p||!PARKS[p])return '';
+ const d=DAYS[di],P=ps(di),p=P[0]&&P[0][0];if(!p||!PARKS[p])return '';
  const epa=S.set&&S.set.epa!==false,open=PARKS[p].open-(epa?60:0),bus=p==='epic'?25:30,leave=open-bus-10,first=open-60;
  return `<div class="card"><h2>${esc(d[1])}: ${esc(PARKS[p].name)}</h2>
   <div class="row" style="align-items:flex-end;margin-top:4px"><span><span class="mute" style="font-size:13px">Leave the hotel by about</span><br><b class="fig2">${fmt(leave)}</b></span><span class="mute nw" style="font-size:13.5px;text-align:right">${epa?'Early entry':'Opens'} ${fmt(open)}<br>First bus about ${fmt(first)}</span></div>
@@ -1125,7 +1129,7 @@ document.addEventListener('click',e=>{
  if(a==='dplan'){const r=REST[+t.dataset.n],ml=t.dataset.m;(S.it[di]||(S.it[di]=[])).push({id:uid(),t:ml==='Breakfast'?480:ml==='Lunch'?750:1110,type:'meal',title:ml+' at '+r.n,ride:null,done:false});render()}
  if(a==='dspend'){const r=REST[+t.dataset.n];openModal({amt:allIn(r),cat:t.dataset.m,where:r.n})}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeRP()}const t=e.target.closest&&e.target.closest('tr[data-a="sel"]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();S.sel=t.dataset.id;render();const n=document.querySelector(`tr[data-id="${t.dataset.id}"]`);if(n)n.focus()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeRP();closeT3()}const t=e.target.closest&&e.target.closest('tr[data-a="sel"]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();S.sel=t.dataset.id;render();const n=document.querySelector(`tr[data-id="${t.dataset.id}"]`);if(n)n.focus()}});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 $('#rpm').addEventListener('click',e=>{if(e.target.id==='rpm')closeRP()});
 document.addEventListener('input',e=>{

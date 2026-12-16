@@ -107,7 +107,7 @@ const GEO={st:'idle',p:null,at:0};
 const PARKBOX={usf:[28.4725,-81.4735,28.4820,-81.4640],ioa:[28.4675,-81.4760,28.4755,-81.4680],epic:[28.4250,-81.4510,28.4350,-81.4400]};
 const hav=(a,b,c,d)=>{const t=Math.PI/180,x=Math.sin((c-a)*t/2)**2+Math.cos(a*t)*Math.cos(c*t)*Math.sin((d-b)*t/2)**2;return 12742000*Math.asin(Math.sqrt(x))};
 function geoGet(force){
- if(!('geolocation' in navigator)){GEO.st='none';return}
+ if(!('geolocation' in navigator)){if(GEO.st!=='none'){GEO.st='none';if(route()==='dining')render()}return}
  if(GEO.st==='wait')return;
  if(!force&&GEO.st!=='idle'&&!(GEO.st==='ok'&&Date.now()-GEO.at>120000))return;
  GEO.st='wait';
@@ -116,10 +116,12 @@ function geoGet(force){
   e=>{GEO.st=e.code===1?'denied':'fail';GEO.at=Date.now();done()},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
 }
 function gpsTrav(r,g){const d=hav(g.lat,g.lng,r.lat,r.lng),inP=Object.values(PARKBOX).some(b=>g.lat>=b[0]&&g.lat<=b[2]&&g.lng>=b[1]&&g.lng<=b[3]);
+ if(hav(g.lat,g.lng,28.4571,-81.4686)<400&&BUSZ[r.park])return{m:BUSZ[r.park],mode:'bus',d};
+ if(r.park==='hotel'&&d>400&&(inP||hav(g.lat,g.lng,28.4733,-81.4668)<500))return{m:30,mode:'bus',d};
  return d<=2000?{m:Math.max(1,Math.round(d*1.3/70)),mode:'walk',d}:{m:Math.round(5+d*1.35/1000*1.3+(inP?15:0)),mode:'drive',d}}
 const miles=d=>{const mi=d/1609.34;return mi<0.1?Math.max(10,Math.round(d*1.094/10)*10)+' yd':mi<10?mi.toFixed(1)+' mi':Math.round(mi).toLocaleString('en-GB')+' mi'};
 function gpsState(){
- if(GEO.st==='ok'){const near=Math.min(...REST.filter(r=>r.lat).map(r=>hav(GEO.p.lat,GEO.p.lng,r.lat,r.lng)));return near>50000?{k:'away',d:hav(GEO.p.lat,GEO.p.lng,28.4752,-81.4664)}:{k:'ok'}}
+ if((GEO.st==='ok'||GEO.st==='wait')&&GEO.p){const near=Math.min(...REST.filter(r=>r.lat).map(r=>hav(GEO.p.lat,GEO.p.lng,r.lat,r.lng)));return near>50000?{k:'away',d:hav(GEO.p.lat,GEO.p.lng,28.4752,-81.4664)}:{k:'ok'}}
  return{k:GEO.st}}
 function gpsNote(gs){
  const btn=t=>` <button type="button" class="btn ghost" data-a="dgps" style="padding:2px 10px;min-height:0;font-size:13px">${t}</button>`;
