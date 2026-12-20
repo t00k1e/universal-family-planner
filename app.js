@@ -1,5 +1,6 @@
 {
 const $=s=>document.querySelector(s);
+const APP_VERSION='22',APP_DATE='20 Dec 2026'; // build12: keep in step with CACHE in sw.js
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=m=>Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
 const usd=n=>{const r=Math.round(n);return(r<0?'-$':'$')+Math.abs(r).toLocaleString('en-US')};
@@ -757,11 +758,12 @@ function viewMore(){
    <div id="impw" hidden style="margin-top:10px"><textarea id="impt" rows="4" style="width:100%;font:13px ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink)" placeholder="Paste the copied data here"></textarea><div class="addf"><button type="button" class="btn" data-a="imp">Load it</button></div></div>
    <p id="expmsg" class="mute" style="margin:8px 0 0;font-size:13.5px" aria-live="polite"></p>
    <div class="addf"><button type="button" class="btn ghost" data-a="reset">Reset to sample trip</button></div></div>
-  <div class="card"><h2>About</h2><p class="mute" style="margin:0">First phone version. Waits are estimates from sample historic patterns, not live data. Restaurant prices come from current menus (Universal's own menus where published, otherwise 2026 menu guides; outside chains are estimates), checked 6 Dec 2026, and can change. Ratings are samples. Not affiliated with Universal.</p></div>
+  <div class="card"><h2>About</h2><p style="margin:0 0 6px"><b>Version ${APP_VERSION}</b> <span class="mute">· ${APP_DATE}</span></p><div class="addf" style="margin:0 0 8px"><button type="button" class="btn ghost" data-a="chkupd">Check for update</button></div><p id="updmsg" class="mute" style="margin:0 0 8px;font-size:13.5px" aria-live="polite"></p><p class="mute" style="margin:0">Waits are estimates from sample historic patterns, not live data. Restaurant prices come from current menus (Universal's own menus where published, otherwise 2026 menu guides; outside chains are estimates), checked 6 Dec 2026, and can change. Ratings are samples. Not affiliated with Universal.</p></div>
  </div>`;
 }
 document.addEventListener('click',async e=>{
  const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;
+ if(a==='chkupd'){const m=$('#updmsg');const say=s=>{if(m)m.textContent=s};if(!('serviceWorker' in navigator)){say('Updates come in when the app opens with signal.');return}if(!navigator.onLine){say('No signal. Try again when you are online.');return}say('Checking…');try{const r=await navigator.serviceWorker.getRegistration();if(!r){location.reload();return}await r.update();if(r.installing||r.waiting){window.__updReload=true;say('Downloading the new version. The app will reload by itself.')}else say('You have the latest version ('+APP_VERSION+').')}catch(x){say('Could not reach the server. Try again when you have signal.')}return}
  if(a==='install'&&deferredInstall){deferredInstall.prompt();try{await deferredInstall.userChoice}catch(x){}deferredInstall=null;render()}
  if(a==='backtoday'){S.follow=true;syncLive();render()}
  if(a==='exp'){const txt=JSON.stringify(S);let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(x){}
@@ -776,6 +778,8 @@ window.addEventListener('offline',()=>{S.offline=true;render()});
 setInterval(()=>{if(S.live&&!document.hidden&&!document.querySelector('.modal.open')&&!(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))){const c=S.clock,d=S.day;if(syncLive()&&(c!==S.clock||d!==S.day))render()}},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.live&&syncLive())render()});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('controllerchange',()=>{if(window.__updReload){window.__updReload=false;location.reload()}})}
+const sv=document.querySelector('.sidefoot .note');if(sv&&!document.getElementById('sidever')){const p=document.createElement('div');p.id='sidever';p.style.cssText='margin-top:6px;font-size:12px;opacity:.7';p.textContent='Version '+APP_VERSION+' · '+APP_DATE;sv.appendChild(p)}
 
 // ---- Ride planner: pick rides, the day builds itself ----
 const RTYPE={hagrid:'coaster',velo:'coaster',hulk:'coaster',rockit:'coaster',mummy:'coaster',stardust:'coaster',minecart:'coaster',doom:'thrill',

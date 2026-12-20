@@ -86,6 +86,12 @@ An installable web app (PWA). One set of files runs on iPhone and Android: open 
 
 - 20 Dec: money over budget shows as -$130 instead of $-130, and Eat says "$175 over the $125 budget"; a park day changed to a rest day on Plan now says "No park (rest day)" instead of the old day note; the offline cache skips the browser's own cache when it updates, so a new version can't store old files.
 
+## Version number (added 20 Dec 2026)
+
+- **More → About** shows the version, e.g. **Version 22 · 20 Dec 2026**; the sidebar on wide screens shows it too. It's the same number as the offline cache in `sw.js` (`fhp-v22`).
+- **Check for update** in About asks the server for a newer version. If there is one, it downloads and the app reloads itself; otherwise it says you have the latest.
+- Built by `source/build12.py` (safe to run again; run it after `build11.py`).
+
 ## Files
 
 | File | What it is |
@@ -112,7 +118,7 @@ It needs to be served over https so phones will install it. Pick one option:
 
 ## Updating
 
-Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v21` now) so old copies are cleared.
+Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v22` now) so old copies are cleared. Also change `APP_VERSION` near the top of `app.js` to the same number, so More → About shows it (or change `VERSION` in `source/build12.py` and run it, which does both).
 
 ## Next steps
 
