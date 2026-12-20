@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=m=>Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
-const usd=n=>'$'+Math.round(n).toLocaleString('en-US');
+const usd=n=>{const r=Math.round(n);return(r<0?'-$':'$')+Math.abs(r).toLocaleString('en-US')};
 const uid=()=>Math.random().toString(36).slice(2,9);
 const PARKS={usf:{name:'Universal Studios Florida',short:'Studios',open:480,close:1260},ioa:{name:'Islands of Adventure',short:'Islands',open:480,close:1260},epic:{name:'Epic Universe',short:'Epic',open:540,close:1260}};
 const RIDES=[
@@ -212,7 +212,7 @@ const save=()=>{try{localStorage.setItem('fhp-app-1',JSON.stringify(S))}catch(e)
 const ck=di=>S.crowd[di]||DAYS[di][3];
 const ps=di=>S.pp[di]||DAYS[di][2];
 function parkAt(di,m){const P=ps(di);if(!P.length)return null;let p=P[0][0];for(const[k,f]of P)if(m>=f)p=k;return p}
-const planText=di=>ps(di).map(([p,f],i)=>PARKS[p].short+(i?' from '+fmt(f):'')).join(', then ')||(DAYS[di][4]||'No park');
+const planText=di=>ps(di).map(([p,f],i)=>PARKS[p].short+(i?' from '+fmt(f):'')).join(', then ')||(S.pp[di]&&DAYS[di][2].length?'No park (rest day)':DAYS[di][4]||'No park');
 const items=di=>(S.it[di]||(S.it[di]=[])).slice().sort((a,b)=>a.t-b.t);
 const spends=di=>(S.ex[di]||(S.ex[di]=[])).slice().sort((a,b)=>b.t-a.t);
 const spent=di=>(S.ex[di]||[]).filter(e=>e.cat in S.alloc).reduce((s,e)=>s+e.amt,0);
@@ -549,7 +549,7 @@ function viewDining(){
   <select data-f="dfmax" aria-label="Price"><option value="0">Any price</option>${[10,15,20,25,30,40].map(v=>`<option value="${v}" ${f.max===v?'selected':''}>Up to $${v} adult meal</option>`).join('')}</select>
   <select data-f="dfsort" aria-label="Sort"><option value="near" ${so==='near'?'selected':''}>Nearest first</option><option value="price" ${so==='price'?'selected':''}>Cheapest first</option><option value="google" ${so==='google'?'selected':''}>Best Google rating</option><option value="ta" ${so==='ta'?'selected':''}>Best Tripadvisor rating</option></select>
   <select data-f="dffrom" aria-label="Distances from"><option value="gps" ${f.from==='gps'?'selected':''}>Near me (GPS)</option><option value="now" ${(f.from||'now')==='now'?'selected':''}>From my plan</option><option value="next" ${f.from==='next'?'selected':''}>From my next ride</option></select></div>`+(gs?gpsNote(gs):'');
- const head=`<div class="hd"><div><h1>Eat</h1><p>${DAYS[di][1]} · ${meal} budget left: <b>${usd(left)}</b> of ${usd(al)}${S.set.cur?' '+gbp(left):''} · distances from ${esc(o.l)}</p></div></div>`;
+ const head=`<div class="hd"><div><h1>Eat</h1><p>${DAYS[di][1]} · ${left<0?`${meal}: <b>${usd(-left)} over</b> the ${usd(al)} budget`:`${meal} budget left: <b>${usd(left)}</b> of ${usd(al)}`}${S.set.cur?' '+gbp(Math.abs(left)):''} · distances from ${esc(o.l)}</p></div></div>`;
  const rate=r=>`<div class="rate"><span title="Google rating (sample)"><span class="mute">Google</span> <b>${r.g.toFixed(1)}</b> <span class="stars">★</span> <span class="mute">(${r.gn.toLocaleString('en-US')})</span></span><span title="Tripadvisor rating (sample)"><span class="mute">Tripadvisor</span> <b>${r.ta.toFixed(1)}</b> ${bub(r.ta)} <span class="mute">(${r.tan.toLocaleString('en-US')})</span></span></div>`;
  const btns=r=>`<button type="button" class="btn ghost" data-a="dplan" data-n="${REST.indexOf(r)}" data-m="${meal}">Add to plan</button><button type="button" class="btn ghost" data-a="dspend" data-n="${REST.indexOf(r)}" data-m="${meal}">Log spend</button><a class="btn ghost" style="text-decoration:none;display:inline-grid;place-items:center" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(r.n+(r.park==='ds'?', Disney Springs, Lake Buena Vista':r.park==='epic'?', Epic Universe':['usf','ioa','cw'].includes(r.park)?', Universal Orlando Resort':r.park==='out'?', '+r.area:'')+', Orlando, FL')}&travelmode=${r.tv&&r.tv.mode==='drive'?'driving':r.tv&&r.tv.mode==='bus'?'transit':'walking'}" target="_blank" rel="noopener" aria-label="Directions to ${esc(r.n)} in Google Maps">Directions ↗</a><a class="btn ghost" style="text-decoration:none;display:inline-grid;place-items:center" href="${menuUrl(r)}" target="_blank" rel="noopener" aria-label="${esc(r.n)} menu">Menu ↗</a>`;
  const foot=`<p class="mute" style="font-size:13px">${o.gps?'Near me uses your phone’s location (only on this phone, never sent anywhere) and approximate positions for each place: walks are for places within about 2 km, drives beyond that.':'Nearest first, from '+esc(o.l)+'.'} Times are rough: between the hotel and CityWalk or the parks it’s the free resort bus (no walking path from Dockside), including about 10 minutes’ wait. Drive times from inside a park include about 15 minutes to get out to the car or bus. Directions opens Google Maps. Prices are from current menus (see each card); ratings are samples.</p>`;

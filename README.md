@@ -84,6 +84,8 @@ An installable web app (PWA). One set of files runs on iPhone and Android: open 
 - Getting around's "leave by" card follows the park on your plan; the calendar lines days up under the right weekday; Near me keeps your last position while it refreshes; new trip dates clear old Top 3 picks; Escape closes the Top 3 window.
 - Eat: between the hotel and CityWalk or the parks it shows the free resort bus (CityWalk about 25 min, Studios and Islands about 35, Epic about 25), as there's no walking path from Dockside. Directions opens public-transport directions for those.
 
+- 20 Dec: money over budget shows as -$130 instead of $-130, and Eat says "$175 over the $125 budget"; a park day changed to a rest day on Plan now says "No park (rest day)" instead of the old day note; the offline cache skips the browser's own cache when it updates, so a new version can't store old files.
+
 ## Files
 
 | File | What it is |
@@ -110,7 +112,7 @@ It needs to be served over https so phones will install it. Pick one option:
 
 ## Updating
 
-Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it.s `fhp-v20` now) so old copies are cleared.
+Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v21` now) so old copies are cleared.
 
 ## Next steps
 
