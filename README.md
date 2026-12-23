@@ -88,9 +88,16 @@ An installable web app (PWA). One set of files runs on iPhone and Android: open 
 
 ## Version number (added 20 Dec 2026)
 
-- **More → About** shows the version, e.g. **Version 22 · 20 Dec 2026**; the sidebar on wide screens shows it too. It's the same number as the offline cache in `sw.js` (`fhp-v22`).
-- **Check for update** in About asks the server for a newer version. If there is one, it downloads and the app reloads itself; otherwise it says you have the latest.
+- **More → About** shows the version, e.g. **Version 23 · 21 Dec 2026**; the sidebar on wide screens shows it too. It's the same number as the offline cache in `sw.js` (`fhp-v23`).
+- **Check for update** in About asks the server for a newer version. If there is one, it downloads and the app reloads itself; otherwise it says you have the latest. If a new version already downloaded in the background since the app opened, it reloads straight away (fixed 21 Dec).
 - Built by `source/build12.py` (safe to run again; run it after `build11.py`).
+
+## Park hours and reminders (added 22 Dec 2026, version 24)
+
+- **Park hours for each day.** Plan → Day shape now has opening and closing times for each park that day. Type in the hours from the Universal app; plans, waits, the day ribbon, Getting around and reminders all use them. Each park says whether it's using your hours, published hours or usual hours (not checked). The calendar shows each day's hours too.
+- New Year's Eve is filled in from Universal's published hours: Studios and Islands 9 am to 1 am, Epic 10 am to midnight. Other holiday days weren't published consistently when checked on 22 Dec, so they keep the usual hours until you type them in.
+- **Reminders** (More → Reminders): when to leave the hotel, each ride, meal and hop on the plan, and 30 minutes before the park closes, 5 to 30 minutes ahead. They follow Orlando time during the trip and show in the app, plus as a notification if you allow them. Phones only let a web app alert you while it's open or recently used, so **Add to calendar** saves the day (or the whole trip) as a calendar file with an alert on each event. Those always arrive.
+- Built by `source/build13.py` (safe to run again; run it after `build11.py`, then `build12.py`).
 
 ## Files
 
@@ -118,7 +125,7 @@ It needs to be served over https so phones will install it. Pick one option:
 
 ## Updating
 
-Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v22` now) so old copies are cleared. Also change `APP_VERSION` near the top of `app.js` to the same number, so More → About shows it (or change `VERSION` in `source/build12.py` and run it, which does both).
+Change the files and upload them again. Phones get the new version the next time the app opens with signal. If you change `app.css` or `app.js`, also change `CACHE` in `sw.js` to the next number (it's `fhp-v24` now) so old copies are cleared. Also change `APP_VERSION` near the top of `app.js` to the same number, so More → About shows it (or change `VERSION` in `source/build12.py` and run it, which does both).
 
 ## Next steps
 

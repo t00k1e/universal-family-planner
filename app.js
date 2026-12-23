@@ -1,8 +1,8 @@
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='22',APP_DATE='20 Dec 2026'; // build12: keep in step with CACHE in sw.js
+const APP_VERSION='24',APP_DATE='22 Dec 2026'; // build12: keep in step with CACHE in sw.js
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=m=>Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
+const fmt=m=>{m=((m%1440)+1440)%1440;return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
 const usd=n=>{const r=Math.round(n);return(r<0?'-$':'$')+Math.abs(r).toLocaleString('en-US')};
 const uid=()=>Math.random().toString(36).slice(2,9);
 const PARKS={usf:{name:'Universal Studios Florida',short:'Studios',open:480,close:1260},ioa:{name:'Islands of Adventure',short:'Islands',open:480,close:1260},epic:{name:'Epic Universe',short:'Epic',open:540,close:1260}};
@@ -33,13 +33,21 @@ const BUDGET=[['Breakfast',75],['Lunch',125],['Dinner',200],['Snacks and drinks'
 const NAV=[['g','On the day'],['today','Today'],['queues','Ride planner'],['transport','Getting around'],['g','Before the trip'],['calendar','Calendar'],['g','Money'],['dining','Eat'],['budget','Spend'],['g',''],['settings','Settings']];
 const hs=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
 const rng=seed=>()=>{seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-const hours=(r,di)=>[PARKS[r.park].open-(r.ee&&S.set.epa!==false?60:0),PARKS[r.park].close+(late(di)?60:0)];
+const hours=(r,di)=>{const h=PH(r.park,di);return[h[0]-(r.ee&&S.set.epa!==false?60:0),h[1]]};
 const OUT=new Set(['hagrid','velo','hulk','rockit','ripsaw','barges','jpra','hippo','doom','stardust','hiccup','minecart','rally','werewolf','carousel']);
 const WET=new Set(['ripsaw','barges','jpra']);
 const NOX=new Set(['hagrid','ministry']);
 let WX=[];
 // ---- Custom trip dates ----
 const late=di=>!!DAYS[di]&&DAYS[di][0].slice(5)==='12-31';
+// ---- Park hours per day (build13) ----
+// Published hours, checked 22 Dec 2026 (Universal via Inside the Magic, Pirates & Princesses). Other days use usual hours until you enter them on Plan.
+const PKNOWN={'2026-12-31':{usf:[540,1500],ioa:[540,1500],epic:[600,1440]}};
+const PH=(p,di)=>{const iso=DAYS[di]&&DAYS[di][0],u=S.hrs&&S.hrs[iso]&&S.hrs[iso][p];if(u)return u;const k=PKNOWN[iso]&&PKNOWN[iso][p];if(k)return k;return[PARKS[p].open,PARKS[p].close+(late(di)?60:0)]};
+const phSrc=(p,di)=>{const iso=DAYS[di]&&DAYS[di][0];return S.hrs&&S.hrs[iso]&&S.hrs[iso][p]?'yours':PKNOWN[iso]&&PKNOWN[iso][p]?'published':'usual'};
+const phTxt=(p,di)=>{const h=PH(p,di);return fmt(h[0])+'–'+(h[1]===1440?'midnight':fmt(h[1]))};
+// A time typed before 5 am belongs to the night after the day (e.g. 1:00 after a late close).
+const tIn=v=>{const[h,m]=v.split(':').map(Number);const t=h*60+m;return t<300?t+1440:t};
 const dLabel=iso=>new Date(iso+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).replace(/,/g,'');
 const addDay=(iso,n)=>new Date(Date.parse(iso+'T12:00:00Z')+n*864e5).toISOString().slice(0,10);
 const longDate=iso=>new Date(iso+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
@@ -70,7 +78,7 @@ function tripCard(){
  <p class="mute" id="tripmsg" aria-live="polite" style="font-size:13.5px;margin:6px 0 0">${tripMsg||`${DAYS.length} days, ${longDate(a)} to ${longDate(b)}. Each park day starts with a suggested park you can change on Plan. Crowd levels and weather for new dates are rough samples.`}</p>`;
 }
 function useTrip(start,end){
- S.trip={start,end};S.it={};S.ex={};S.must={};S.pp={};S.crowd={};S.xp={};S.obs={};S.olog=[];S.t3={};S.day=0;S.follow=true;
+ S.trip={start,end};S.it={};S.ex={};S.must={};S.pp={};S.crowd={};S.xp={};S.obs={};S.olog=[];S.t3={};S.hrs={};S.remDone={};S.day=0;S.follow=true;
  applyTrip();syncLive();tripPending=null;tripMsg=`Trip set: ${DAYS.length} days from ${longDate(start)}. Open Must-dos to pick rides, then Plan my day.`;render();fetchFC(true);
 }
 document.addEventListener('click',e=>{
@@ -337,23 +345,23 @@ function drawChart(){
 function viewCalendar(){
  return `<div class="hd"><div><h1>Calendar</h1><p>${DAYS.length} days, ${DAYS[0][1]} to ${DAYS[DAYS.length-1][1]}. Tap a day to open it on Today. Crowd levels are sample estimates and scale the historic wait estimates. Weather is the live Orlando forecast, which reaches about 16 days ahead.</p></div></div>
  <div class="cal">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<span class="h">${d}</span>`).join('')}${'<span class="pad" aria-hidden="true"></span>'.repeat((new Date(DAYS[0][0]+'T12:00:00Z').getUTCDay()+6)%7)}
- ${DAYS.map((d,i)=>{const sp=spent(i);return `<button type="button" class="cd ${i===S.day?'on':''}" data-a="calday" data-d="${i}"><span class="row"><b>${d[1].split(' ')[1]}</b><span class="mute">Day ${i+1}</span></span><span class="cr ${ck(i)}">${CNAME[ck(i)]}</span><span class="mute" style="font-size:13px">${WX[i]?WX[i].hi+'°C · '+(WX[i].storm?WX[i].storm[2]+'% showers':(WX[i].code!=null?WMO(WX[i].code).toLowerCase():'dry')):'forecast later'}${xpOn(i)!=='none'?' · Express':''}</span><span>${ps(i).map(x=>'<span class="pdot" style="background:var(--'+x[0]+')"></span>').join('')}${esc(ps(i).map(x=>PARKS[x[0]].short).join(' + ')||(i===DAYS.length-1&&i>0?'Depart':'Rest'))}</span><span class="mute" style="font-size:13px">${items(i).length} planned${sp?' · '+usd(sp)+' spent':''}</span></button>`}).join('')}</div>`;
+ ${DAYS.map((d,i)=>{const sp=spent(i);return `<button type="button" class="cd ${i===S.day?'on':''}" data-a="calday" data-d="${i}"><span class="row"><b>${d[1].split(' ')[1]}</b><span class="mute">Day ${i+1}</span></span><span class="cr ${ck(i)}">${CNAME[ck(i)]}</span><span class="mute" style="font-size:13px">${WX[i]?WX[i].hi+'°C · '+(WX[i].storm?WX[i].storm[2]+'% showers':(WX[i].code!=null?WMO(WX[i].code).toLowerCase():'dry')):'forecast later'}${xpOn(i)!=='none'?' · Express':''}</span><span>${ps(i).map(x=>'<span class="pdot" style="background:var(--'+x[0]+')"></span>').join('')}${esc(ps(i).map(x=>PARKS[x[0]].short).join(' + ')||(i===DAYS.length-1&&i>0?'Depart':'Rest'))}</span>${ps(i).length?`<span class="mute" style="font-size:13px">${ps(i).map(x=>phTxt(x[0],i)).join(', ')}${ps(i).every(x=>phSrc(x[0],i)==='usual')?' (usual)':''}</span>`:''}<span class="mute" style="font-size:13px">${items(i).length} planned${sp?' · '+usd(sp)+' spent':''}</span></button>`}).join('')}</div>`;
 }
 const TRAVEL={'ioa-usf':[15,'walk via CityWalk'],'epic-ioa':[25,'resort bus via Dockside'],'epic-usf':[25,'resort bus via Dockside']};
 const travel=(a,b)=>TRAVEL[[a,b].sort().join('-')]||[0,''];
 function avgWait(p,di,m){let s=0,n=0;for(const r of RIDES){if(r.park!==p||r.pop<45)continue;const v=sim(r,di,m,ck(di));if(v.w!=null){s+=v.w;n++}}return n?s/n:null}
 function suggestHop(di,a,b){
- const tv=travel(a,b)[0],end=Math.min(PARKS[a].close,PARKS[b].close)+(late(di)?60:0);let bestH=null,bestS=-1e9;
+ const tv=travel(a,b)[0],end=Math.min(PH(a,di)[1],PH(b,di)[1]);let bestH=null,bestS=-1e9;
  for(let h=600;h<=960;h+=15){let s=0,n=0;for(let m=h+tv;m<end;m+=15){const A=avgWait(a,di,m),B=avgWait(b,di,m);if(A!=null&&B!=null){s+=A-B;n++}}if(n&&s/n>bestS){bestS=s/n;bestH=h}}
  return bestH==null?null:{h:bestH,save:Math.round(bestS)};
 }
 const BAR0=420,BAR1=1320;
 function dayBar(di){
  const P=ps(di);if(!P.length)return '<div class="empty">Rest day: no park planned.</div>';
- const segs=P.map(([p,f],i)=>{const s=Math.max(f,PARKS[p].open-60),e=i<P.length-1?P[i+1][1]:PARKS[p].close+(late(di)?60:0);return{p,s,e}});
+ const segs=P.map(([p,f],i)=>{const s=Math.max(f,PH(p,di)[0]-60),e=i<P.length-1?P[i+1][1]:PH(p,di)[1];return{p,s,e}});
  let h='',cur=BAR0;
  segs.forEach((g,i)=>{if(i>0){const tv=travel(segs[i-1].p,g.p)[0];h+=`<span class="bseg tv" style="flex:${tv}">${tv}m</span>`;g.s+=tv}if(g.s>cur&&i===0)h+=`<span class="bseg gap" style="flex:${g.s-cur}"></span>`;h+=`<span class="bseg pk-${g.p}" style="flex:${g.e-g.s}">${PARKS[g.p].short} ${fmt(g.s)}–${fmt(g.e)}</span>`;cur=g.e});
- if(cur<BAR1)h+=`<span class="bseg gap" style="flex:${BAR1-cur}"></span>`;
+ if(cur<BAR1)h+=`<span class="bseg gap" style="flex:${BAR1-cur}"></span>`;// a late close simply runs the bar to the end
  return `<div class="dbar">${h}</div><div class="row mute" style="font-size:13px;margin-top:4px"><span>7:00</span><span>12:00</span><span>17:00</span><span>22:00</span></div>`;
 }
 function window4(di,p){const P=ps(di);for(let i=0;i<P.length;i++)if(P[i][0]===p){const s=P[i][1]+(i?travel(P[i-1][0],p)[0]:0),e=i<P.length-1?P[i+1][1]:1440;return[s,e]}return null}
@@ -370,11 +378,11 @@ function viewPlanner(){
  <div class="card"><h2>Day shape <small>${esc(planText(di))}</small></h2>${dayBar(di)}<div style="margin-top:14px">${wxStrip(di)}</div>${xpOn(di)!=='none'?`<p class="mute" style="margin:10px 0 0"><b style="color:var(--ink)">${XPN[xpOn(di)]}</b> on this day: the planner uses Express waits (about a quarter of standby), except on rides that don't take Express (sample: Hagrid's, Battle at the Ministry).</p>`:''}${S.set.epa!==false?'<p class="mute" style="margin:6px 0 0">Early Park Admission on: early-entry rides open an hour before the park (sample hours).</p>':''}
   <div class="addf" style="align-items:center"><label class="mute nw" for="pp1">Start at</label><select id="pp1" data-f="pp1">${parkOpts(a,'No park (rest day)')}</select>
   ${a?`<label class="mute nw" for="pp2">then hop to</label><select id="pp2" data-f="pp2">${parkOpts(b,'Stay all day')}</select>${b?`<label class="mute nw" for="pph">at</label><input id="pph" data-f="pph" type="time" value="${fmt(P[1][1]).padStart(5,'0')}" step="900">`:''}`:''}</div>
-  ${b?`<p class="mute" style="margin:10px 0 0">${PARKS[a].short} to ${PARKS[b].short}: about ${travel(a,b)[0]} min by ${travel(a,b)[1]}</p>`:''}</div>
+  ${b?`<p class="mute" style="margin:10px 0 0">${PARKS[a].short} to ${PARKS[b].short}: about ${travel(a,b)[0]} min by ${travel(a,b)[1]}</p>`:''}${hoursEd(di)}</div>
  <div class="grid2 g-plan" style="margin-top:16px">
   <div> <div class="card"><h2>Itinerary <small>tick when done · edit a time or use ↑ ↓ to reorder</small></h2>${its.length?its.map((i,k)=>{const r=i.ride&&RID[i.ride];const v=r?sim(r,di,i.t,ck(di)):null;const nx=its[k+1];const d=dur(i,di,nx);const pv=its[k-1];const wkTxt=r&&pv&&pv.ride&&RID[pv.ride]&&RID[pv.ride].park===r.park?' · ~'+walkR(RID[pv.ride],r)+' min walk from '+esc(SHORT[pv.ride]):'';const clash=nx&&!i.done&&!nx.done&&nx.t<i.t+d;
   return `<div class="it2 ${i.done?'done':''}"><button type="button" class="ck" data-a="tick" data-id="${i.id}" aria-label="${i.done?'Mark not done':'Mark done'}">${i.done?'✓':''}</button><input type="time" class="tin" value="${fmt(i.t).padStart(5,'0')}" data-f="itt" data-id="${i.id}" aria-label="Time"><span class="ti"><b>${esc(i.title)}</b><br><span class="mute" style="font-size:13px">${esc(i.type)}${r?` · ${PARKS[r.park].short} · ${v.w!=null?(xpOn(di)!=='none'&&!NOX.has(r.id)?'Express ~'+wt(r,di,i.t)+' min (standby ~'+v.w+')':'est. ~'+v.w+' min wait')+' at '+fmt(i.t)+(OUT.has(r.id)&&rainAt(di,i.t)>=40?' · <span class="up">outdoor ride, '+rainAt(di,i.t)+'% rain</span>':'')+(WET.has(r.id)&&tempAt(di,i.t)<20?' · <span class="up">water ride, '+tempAt(di,i.t)+'°C</span>':''):esc(v.s)+' at '+fmt(i.t)}`:''}${wkTxt}</span>${clash?`<br><span class="up" style="font-size:13px">Likely still busy at ${fmt(nx.t)} (about ${d} min needed). Move ${esc(nx.title)} later?</span>`:''}</span><span class="nw"><button type="button" class="x" data-a="up" data-id="${i.id}" aria-label="Move earlier" ${k?'':'disabled'}>↑</button><button type="button" class="x" data-a="down" data-id="${i.id}" aria-label="Move later" ${nx?'':'disabled'}>↓</button><button type="button" class="x" data-a="deli" data-id="${i.id}" aria-label="Remove">✕</button></span></div>`}).join(''):'<div class="empty">Nothing planned for this day. Add items below, or pick must-dos and press Plan my day.</div>'}
-  <form class="addf" id="addf2"><input id="at2" type="time" value="${fmt(Math.min(1380,S.clock+60)).padStart(5,'0')}" aria-label="Time" required>${rides.length?`<select id="ar2" aria-label="Ride"><option value="">Not a ride</option>${rides.map(r=>`<option value="${r.id}">${esc(SHORT[r.id])}</option>`).join('')}</select>`:''}<input id="an2" type="text" maxlength="80" placeholder="Or type a meal or activity" aria-label="What"><select id="ay2" aria-label="Type"><option value="activity">Activity</option><option value="meal">Meal</option><option value="hop">Park hop</option></select><button class="btn" type="submit">Add</button></form>
+  <form class="addf" id="addf2"><input id="at2" type="time" value="${fmt(Math.min(1435,S.clock+60)).padStart(5,'0')}" aria-label="Time" required>${rides.length?`<select id="ar2" aria-label="Ride"><option value="">Not a ride</option>${rides.map(r=>`<option value="${r.id}">${esc(SHORT[r.id])}</option>`).join('')}</select>`:''}<input id="an2" type="text" maxlength="80" placeholder="Or type a meal or activity" aria-label="What"><select id="ay2" aria-label="Type"><option value="activity">Activity</option><option value="meal">Meal</option><option value="hop">Park hop</option></select><button class="btn" type="submit">Add</button></form>
   <p class="mute" style="font-size:13px;margin:10px 0 0">↑ and ↓ swap an item's time with its neighbour. Clash warnings assume ride wait + 10 min, meals 45 min, hops 25 min.</p></div></div>
   <div style="display:grid;gap:16px;align-content:start">
   <div class="card"><h2>Must-dos <small>${must.length} for this day</small></h2>${must.length?`<div style="display:flex;flex-wrap:wrap;gap:6px">${must.map(r=>`<span class="ty" style="font-size:13.5px;color:var(--ink)"><span class="pdot" style="background:var(--${r.park})"></span>${esc(SHORT[r.id])}</span>`).join('')}</div>`:'<div class="mute">None picked yet.</div>'}
@@ -406,7 +414,7 @@ function viewMustdos(){
 }
 function drawPlan(){
  const s=$('#pch');if(!s)return;const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
- const di=S.day,o=420,c=1320,M={l:36,r:64,t:12,b:24};
+ const di=S.day,o=420,c=Math.max(1320,...Object.keys(PARKS).map(p=>PH(p,di)[1])),M={l:36,r:64,t:12,b:24};
  const ser=Object.keys(PARKS).map(p=>{const pts=[];for(let m=o;m<=c;m+=15)pts.push([m,avgWait(p,di,m)]);return{p,pts}});
  const mx=Math.max(30,...ser.flatMap(x=>x.pts.map(p=>p[1]||0)));const st=mx>120?60:30,top=Math.ceil(mx/st)*st;
  const X=m=>M.l+(m-o)/(c-o)*(W-M.l-M.r),Y=w=>M.t+(1-w/top)*(H-M.t-M.b);
@@ -522,7 +530,7 @@ function gpsNote(gs){
 function origin(){const di=S.day,m=S.clock;const mode=S.df.from||'now';
  if(mode==='gps'&&gpsState().k==='ok')return{gps:true,l:'you (GPS)'};
  if(mode==='next'){const nx=items(di).find(i=>!i.done&&i.t>=m&&i.ride);if(nx){const r=RID[nx.ride];const z=ZONES[r.park];return{z:r.park,x:z.x+z.w/2,y:z.y+z.h/2,l:'next stop: '+SHORT[r.id]+' at '+fmt(nx.t)}}}
- const p=parkAt(di,m);if(p&&m>=PARKS[p].open-60&&m<PARKS[p].close+60){const z=ZONES[p];return{z:p,x:z.x+z.w/2,y:z.y+z.h/2,l:'you, in '+PARKS[p].short+' (demo position)'}}
+ const p=parkAt(di,m);if(p&&m>=PH(p,di)[0]-60&&m<PH(p,di)[1]+60){const z=ZONES[p];return{z:p,x:z.x+z.w/2,y:z.y+z.h/2,l:'you, in '+PARKS[p].short+' (demo position)'}}
  const z=ZONES.hotel;return{z:'hotel',x:z.x+z.w/2,y:z.y+z.h/2,l:'you, at the hotel (demo position)'}}
 // No walking path from Dockside: hotel to CityWalk, the parks or Epic is the free resort bus (wait + ride + walk to the gate).
 const BUSZ={cw:25,usf:35,ioa:35,epic:25};
@@ -647,7 +655,7 @@ function bestOrder(rs,di,start,end,fx,from){
  while(left.length){let bi=0,bs=1e9;left.forEach((r,i)=>{const wk=pos?walkMin(pos,rpos(r)):0,now=sim(r,di,t+wk,ck(di)).w??999,later=sim(r,di,t+wk+90,ck(di)).w??now,sc=now+wk-(later-now)*.5;if(sc<bs){bs=sc;bi=i}});order.push(left.splice(bi,1)[0]);const e=evalOrder(order,di,start,end,fx,from);const l=e.out[e.out.length-1];if(l){t=l.t+l.w+RMIN;pos=rpos(l.r)}}
  return evalOrder(order,di,start,end,fx,from);
 }
-function segOf(di,p){const w=window4(di,p);if(!w)return null;const anyEE=RIDES.some(r=>r.park===p&&r.ee);return[Math.max(w[0],PARKS[p].open-(anyEE?60:0)),Math.min(w[1],PARKS[p].close+(late(di)?60:0))]}
+function segOf(di,p){const w=window4(di,p);if(!w)return null;const anyEE=RIDES.some(r=>r.park===p&&r.ee);return[Math.max(w[0],PH(p,di)[0]-(anyEE?60:0)),Math.min(w[1],PH(p,di)[1])]}
 function planDay(btn){
  let picked=false;if(btn&&!(S.must[S.day]||[]).length&&ps(S.day).length){const P=ps(S.day);S.must[S.day]=P.flatMap(([p])=>RIDES.filter(r=>r.park===p).sort((a,b)=>b.pop-a.pop).slice(0,P.length>1?2:4).map(r=>r.id));picked=true}
  const di=S.day,must=(S.must[di]||[]).map(id=>RID[id]).filter(r=>r&&!items(di).some(i=>i.done&&i.ride===r.id));
@@ -722,7 +730,7 @@ function syncLive(){
  if(liveState()!=='on')return false;
  const n=orlandoNow();
  if(S.follow!==false)S.day=tripIdx(n.date);
- S.clock=Math.max(420,Math.min(1380,n.min-n.min%5));
+ S.clock=Math.max(420,Math.min(1435,n.min-n.min%5));
  return true;
 }
 let deferredInstall=null;
@@ -748,8 +756,9 @@ function viewMore(){
    <div class="alr"><label for="livet">Use real Orlando time</label><input id="livet" type="checkbox" data-f="live" ${S.live?'checked':''} style="width:22px;height:22px;flex:none"></div>
    <p class="mute" style="margin:8px 0">${live}</p>
    ${S.live&&ls==='on'&&S.follow===false?`<div class="addf" style="margin-top:0"><button type="button" class="btn ghost" data-a="backtoday">Back to today</button></div>`:''}
-   ${ls==='on'?'':`<div class="dm"><div class="row" style="margin-bottom:6px"><label for="clockm">Demo time</label><b>${fmt(S.clock)}</b></div><input id="clockm" type="range" min="420" max="1380" step="5" value="${S.clock}"></div>`}
+   ${ls==='on'?'':`<div class="dm"><div class="row" style="margin-bottom:6px"><label for="clockm">Demo time</label><b>${fmt(S.clock)}</b></div><input id="clockm" type="range" min="420" max="1435" step="5" value="${S.clock}"></div>`}
   </div>
+  ${remCard()}
   <div class="card"><h2>Add to your home screen</h2>${inst}
    <p class="mute" style="margin:8px 0 0;font-size:13.5px">It then opens full screen like any other app, and the plan works without signal.</p></div>
   <div class="card"><h2>Your data</h2>
@@ -763,7 +772,7 @@ function viewMore(){
 }
 document.addEventListener('click',async e=>{
  const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;
- if(a==='chkupd'){const m=$('#updmsg');const say=s=>{if(m)m.textContent=s};if(!('serviceWorker' in navigator)){say('Updates come in when the app opens with signal.');return}if(!navigator.onLine){say('No signal. Try again when you are online.');return}say('Checking…');try{const r=await navigator.serviceWorker.getRegistration();if(!r){location.reload();return}await r.update();if(r.installing||r.waiting){window.__updReload=true;say('Downloading the new version. The app will reload by itself.')}else say('You have the latest version ('+APP_VERSION+').')}catch(x){say('Could not reach the server. Try again when you have signal.')}return}
+ if(a==='chkupd'){const m=$('#updmsg');const say=s=>{if(m)m.textContent=s};if(!('serviceWorker' in navigator)){say('Updates come in when the app opens with signal.');return}if(!navigator.onLine){say('No signal. Try again when you are online.');return}if(window.__updReady){say('A new version has downloaded. Reloading…');setTimeout(()=>location.reload(),600);return}say('Checking…');try{const r=await navigator.serviceWorker.getRegistration();if(!r){location.reload();return}await r.update();if(r.installing||r.waiting){window.__updReload=true;say('Downloading the new version. The app will reload by itself.')}else say('You have the latest version ('+APP_VERSION+').')}catch(x){say('Could not reach the server. Try again when you have signal.')}return}
  if(a==='install'&&deferredInstall){deferredInstall.prompt();try{await deferredInstall.userChoice}catch(x){}deferredInstall=null;render()}
  if(a==='backtoday'){S.follow=true;syncLive();render()}
  if(a==='exp'){const txt=JSON.stringify(S);let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(x){}
@@ -778,7 +787,9 @@ window.addEventListener('offline',()=>{S.offline=true;render()});
 setInterval(()=>{if(S.live&&!document.hidden&&!document.querySelector('.modal.open')&&!(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))){const c=S.clock,d=S.day;if(syncLive()&&(c!==S.clock||d!==S.day))render()}},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.live&&syncLive())render()});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
-if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('controllerchange',()=>{if(window.__updReload){window.__updReload=false;location.reload()}})}
+if('serviceWorker' in navigator){let hadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(window.__updReload){window.__updReload=false;location.reload();return}
+ // A new version took over in the background (the browser checks when the app opens): this page still runs the old code until it reloads.
+ if(hadCtl)window.__updReady=true;hadCtl=true})}
 const sv=document.querySelector('.sidefoot .note');if(sv&&!document.getElementById('sidever')){const p=document.createElement('div');p.id='sidever';p.style.cssText='margin-top:6px;font-size:12px;opacity:.7';p.textContent='Version '+APP_VERSION+' · '+APP_DATE;sv.appendChild(p)}
 
 // ---- Ride planner: pick rides, the day builds itself ----
@@ -822,7 +833,7 @@ function viewQueues(){
  const r=RID[S.sel];
  const tl=its.length?its.map(i=>{const R=i.ride&&RID[i.ride],w=R?wt(R,di,i.t):null,t=R?(RTYPE[R.id]||'dark'):i.type;
   return `<div class="tli${i.done?' done':''}"><span class="tlt">${fmt(i.t)}</span><span class="tld" style="--c:var(--${R?R.park:'hotel'})">${R?ricon(t,18):`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IICON[i.type]||IICON.activity}</svg>`}</span><span class="tln"><b>${esc(i.title)}</b>${R?`<span class="mute">${esc(R.area)} · ~${w??'?'} min wait (est.)</span>`:''}</span><button type="button" class="ck" data-a="tick" data-id="${i.id}" aria-pressed="${!!i.done}" aria-label="Done">${i.done?'✓':''}</button></div>`}).join(''):`<div class="empty">Tap ♡ on the rides you want and your day builds itself here, in the order with the least queuing. Or tap Plan around my top 3 to build a whole day around your three favourites.</div>`;
- return `<div class="hd"><div><h1>Ride planner</h1><p>${DAYS[di][1]} · ${esc(planText(di))} · ${CNAME[cr]} crowds · waits are historic estimates</p></div>${ps(di).length?'<span class="addf" style="margin:0"><button type="button" class="btn" data-a="t3open">Plan around my top 3</button></span>':''}</div>
+ return `<div class="hd"><div><h1>Ride planner</h1><p>${DAYS[di][1]} · ${esc(planText(di))}${pd.includes(p)?' · '+PARKS[p].short+' open '+phTxt(p,di):''} · ${CNAME[cr]} crowds · waits are historic estimates</p></div>${ps(di).length?'<span class="addf" style="margin:0"><button type="button" class="btn" data-a="t3open">Plan around my top 3</button></span>':''}</div>
  <div class="seg rseg" role="group" aria-label="Park">${Object.entries(PARKS).map(([k,x])=>`<button type="button" class="${k===p?'on':''}" data-a="qpark" data-p="${k}"><span class="pdot" style="background:var(--${k})"></span>${x.short}${pd.includes(k)?'':' <small>not today</small>'}</button>`).join('')}</div>
  <div class="rgrid2">
   <section><h2 class="sh">1 · Pick your rides <small>${must.length} picked for this day</small></h2>
@@ -956,7 +967,7 @@ document.addEventListener('change',e=>{if(!T3)return;const el=e.target;
 // ==== ribbon:start
 // Day ribbon: the selected day from first park opening to last close, coloured by park.
 function ribSegs(di){const P=ps(di);if(!P.length)return null;
- const segs=P.map(([p,f],i)=>{const anyEE=RIDES.some(r=>r.park===p&&r.ee)&&S.set.epa!==false;const s=i?f:PARKS[p].open-(anyEE?60:0),e=i<P.length-1?P[i+1][1]:PARKS[p].close+(late(di)?60:0);return{p,s,e,f}});
+ const segs=P.map(([p,f],i)=>{const anyEE=RIDES.some(r=>r.park===p&&r.ee)&&S.set.epa!==false;const s=i?f:PH(p,di)[0]-(anyEE?60:0),e=i<P.length-1?P[i+1][1]:PH(p,di)[1];return{p,s,e,f}});
  segs.forEach((g,i)=>{if(i)g.s+=travel(segs[i-1].p,g.p)[0]});
  const its=items(di).filter(i=>i.type!=='hop');
  const t0=Math.min(segs[0].s,...its.map(i=>i.t)),t1=Math.max(segs[segs.length-1].e,...its.map(i=>i.t+30));
@@ -979,8 +990,80 @@ function ribbon(di,slim){
  const left=its.filter(i=>!i.done).length,hop=segs.slice(1).map(g=>PARKS[g.p].short+' from '+fmt(g.f)).join(', ');
  const ticks=[];for(let h=Math.ceil(t0/60);h*60<=t1;h++)ticks.push(h);const every=ticks.length>10?3:2;
  return `<div class="card ribcard"><div class="row rbhd"><b>${esc(PARKS[segs[0].p].short)}${hop?'<span class="mute"> · then '+esc(hop)+'</span>':''}</b><span class="mute nw">${its.length?left?left+' of '+its.length+' left':'All done':'Nothing planned'}</span></div>
- <div class="rib">${heat}${body}</div><div class="rbticks" aria-hidden="true">${ticks.filter(h=>h%every===0).map(h=>`<span style="left:${X(h*60)}%">${h}</span>`).join('')}</div></div>`}
+ <div class="rib">${heat}${body}</div><div class="rbticks" aria-hidden="true">${ticks.filter(h=>h%every===0).map(h=>`<span style="left:${X(h*60)}%">${h%24}</span>`).join('')}</div></div>`}
 // ==== ribbon:end
+function hoursEd(di){const P=ps(di);if(!P.length)return '';const near=DAYS[di][0]<=addDay(orlandoNow().date,21);
+ const rows=P.map(([p])=>{const h=PH(p,di),src=phSrc(p,di);return `<div class="hrr"><span class="nw"><span class="pdot" style="background:var(--${p})"></span>${PARKS[p].short}</span><input type="time" step="900" value="${fmt(h[0]).padStart(5,'0')}" data-f="hro" data-p="${p}" aria-label="${PARKS[p].short} opens"><span class="mute">to</span><input type="time" step="900" value="${fmt(h[1]).padStart(5,'0')}" data-f="hrc" data-p="${p}" aria-label="${PARKS[p].short} closes"><span class="mute" style="font-size:13px">${src==='yours'?`your hours · <button type="button" class="lnk" data-a="hrreset" data-p="${p}">undo</button>`:src==='published'?'published hours':'usual hours, not checked'}</span></div>`}).join('');
+ const any=P.some(([p])=>phSrc(p,di)==='usual');
+ return `<div class="hrs"><div class="mute" style="font-size:13.5px;margin-bottom:4px">Park hours${S.set.epa!==false?' (early entry starts an hour before opening)':''}</div>${rows}${any&&near?`<p class="mute" style="font-size:13px;margin:4px 0 0">Holiday hours often run later. Check this day in the Universal app and type them here: plans, waits, Getting around and reminders all use them.</p>`:''}</div>`}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a="hrreset"]');if(!t)return;const iso=DAYS[S.day][0];if(S.hrs&&S.hrs[iso]){delete S.hrs[iso][t.dataset.p];if(!Object.keys(S.hrs[iso]).length)delete S.hrs[iso]}render()});
+document.addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.f;if(f!=='hro'&&f!=='hrc')return;e.stopImmediatePropagation();const v=e.target.value;if(!v)return;
+ const p=e.target.dataset.p,iso=DAYS[S.day][0],h=PH(p,S.day).slice();let t=tIn(v);if(f==='hro'){if(t>=1440)t-=1440;h[0]=Math.max(360,Math.min(t,h[1]-60))}else h[1]=Math.max(h[0]+60,Math.min(1560,t));
+ S.hrs=S.hrs||{};S.hrs[iso]=Object.assign({},S.hrs[iso],{[p]:h});render()},true);
+// ==== reminders:start (build13)
+// Reminders: leave-by, each stop on the plan, and park closing. While the app is open (or was just used) they
+// show in the app and as a phone notification; for alerts that always arrive, add them to the phone's calendar.
+const remSet=()=>Object.assign({on:false,lead:15,leave:true,stops:true,close:true},S.rem||{});
+function remList(di){const R=remSet(),out=[],P=ps(di);if(!DAYS[di])return out;
+ if(R.leave){const L=leaveBy(di);if(L)out.push({k:'leave',t:L.leave,at:L.leave-R.lead,title:`Leave for ${PARKS[L.p].short} by ${fmt(L.leave)}`,body:`Resort bus from the hotel entrance. ${S.set.epa!==false?'Early entry':'Opening'} at ${fmt(L.open)}.`})}
+ if(R.stops)items(di).filter(i=>!i.done).forEach(i=>{const r=i.ride&&RID[i.ride];out.push({k:'it:'+i.id+':'+i.t,t:i.t,at:i.t-R.lead,title:`${i.title} at ${fmt(i.t)}`,body:r?`${r.area}, ${PARKS[r.park].short}${wt(r,di,i.t)!=null?' · about '+wt(r,di,i.t)+' min wait (estimate)':''}`:i.type==='hop'?'Time to head to the next park.':'Next on your plan.'})});
+ if(R.close&&P.length){const p=P[P.length-1][0],c=PH(p,di)[1];out.push({k:'close:'+p+':'+c,t:c,at:c-30,title:`${PARKS[p].short} closes at ${fmt(c)}`,body:'30 minutes to go. Join a last queue now: rides stay open for anyone in line at closing.'})}
+ return out.sort((a,b)=>a.at-b.at)}
+let remTimer=null;
+function remToast(x){let el=$('#remtoast');if(!el){document.body.insertAdjacentHTML('beforeend','<div id="remtoast" class="remtoast" role="alert"></div>');el=$('#remtoast')}
+ el.innerHTML=`<span><b>${esc(x.title)}</b><br><span class="mute">${esc(x.body)}</span></span><button type="button" class="btn ghost" data-a="remx">OK</button>`;el.classList.add('open');if(navigator.vibrate)try{navigator.vibrate([120,80,120])}catch(e){}}
+async function remNotify(x){if(!('Notification' in window)||Notification.permission!=='granted')return;
+ try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();const o={body:x.body,tag:x.k,icon:'icons/icon-192.png',badge:'icons/icon-192.png'};if(r)await r.showNotification(x.title,o);else new Notification(x.title,o)}catch(e){}}
+function remCheck(){const R=remSet();if(!R.on||liveState()!=='on')return;const n=orlandoNow(),di=tripIdx(n.date);if(di<0)return;
+ S.remDone=S.remDone||{};const key=DAYS[di][0];const done=S.remDone[key]||(S.remDone[key]=[]);let fired=false;
+ // Only reminders that came due in the last 10 minutes, so opening the app late doesn't replay the whole morning.
+ for(const x of remList(di)){if(x.at<=n.min&&x.at>n.min-10&&!done.includes(x.k)){done.push(x.k);remToast(x);remNotify(x);fired=true;break}}
+ for(const k in S.remDone)if(k<addDay(n.date,-2))delete S.remDone[k];
+ if(fired)save()}
+function remStart(){if(remTimer)clearInterval(remTimer);remTimer=setInterval(remCheck,20000);remCheck()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)remCheck()});
+// Calendar file (.ics) with an alert on each event: the phone's own calendar then reminds you even with the app closed.
+function orlUTC(iso,min){const want=Date.parse(iso+'T00:00:00Z')+min*6e4;let t=want+5*36e5;
+ for(let k=0;k<3;k++){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(t)).map(x=>[x.type,x.value]));
+  const got=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute);if(got===want)break;t+=want-got}return t}
+const icsT=ms=>new Date(ms).toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+const icsE=s=>String(s).replace(/\\/g,'\\\\').replace(/[,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+function remICS(days){const R=remSet(),now=icsT(Date.now()),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Family holiday planner//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Holiday plan'];let n=0;
+ for(const di of days){const iso=DAYS[di][0];for(const x of remList(di)){const s=orlUTC(iso,x.t),dur=x.k==='leave'||x.k.startsWith('close')?10:x.k.startsWith('it:')?30:10,lead=x.t-x.at;
+  L.push('BEGIN:VEVENT','UID:'+icsE(iso+'-'+x.k.replace(/:/g,'-'))+'@family-holiday-planner','DTSTAMP:'+now,'DTSTART:'+icsT(s),'DTEND:'+icsT(s+dur*6e4),'SUMMARY:'+icsE(x.title),'DESCRIPTION:'+icsE(x.body),
+   'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsE(x.title),'TRIGGER:-PT'+lead+'M','END:VALARM','END:VEVENT');n++}}
+ L.push('END:VCALENDAR');return{txt:L.join('\r\n')+'\r\n',n}}
+function remDownload(all){const days=all?DAYS.map((_,i)=>i).filter(i=>ps(i).length||items(i).length):[S.day];const{txt,n}=remICS(days);const m=$('#remmsg');
+ if(!n){if(m)m.textContent='Nothing to add: '+(all?'no park days or plans yet.':'this day has no park or plan yet.');return}
+ const name=all?'holiday-reminders.ics':'holiday-day'+(S.day+1)+'.ics',blob=new Blob([txt],{type:'text/calendar'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+ if(m)m.textContent=`${n} reminder${n>1?'s':''} saved as ${name}. Open it to add them to your calendar. If you change the plan later, delete the old ones and add the day again.`}
+function remCard(){const R=remSet(),di=S.day,L=remList(di),ls=liveState(),hasN='Notification' in window,perm=hasN?Notification.permission:'none',ios=isIOS()&&!isStandalone();
+ const nTxt=!hasN?(ios?'On iPhone, add the app to your Home Screen first (see above). Notifications can then be allowed from inside the app.':'This browser can’t show notifications, so reminders appear in the app.'):perm==='granted'?'Notifications allowed.':perm==='denied'?'Notifications are blocked for this app. Allow them in the phone’s settings to get alerts outside the app.':'';
+ return `<div class="card" id="remcard"><h2>Reminders</h2>
+  <div class="alr"><label for="remon">Remind me during the trip</label><input id="remon" type="checkbox" data-f="remon" ${R.on?'checked':''} style="width:22px;height:22px;flex:none"></div>
+  <div class="alr"><label for="remlead">How long before</label><select id="remlead" data-f="remlead">${[5,10,15,20,30].map(v=>`<option value="${v}" ${R.lead===v?'selected':''}>${v} min</option>`).join('')}</select></div>
+  <div class="alr"><label for="remleave">When to leave the hotel</label><input id="remleave" type="checkbox" data-f="remleave" ${R.leave?'checked':''} style="width:22px;height:22px;flex:none"></div>
+  <div class="alr"><label for="remstops">Each ride, meal and hop on the plan</label><input id="remstops" type="checkbox" data-f="remstops" ${R.stops?'checked':''} style="width:22px;height:22px;flex:none"></div>
+  <div class="alr"><label for="remclose">Park closing (30 min before)</label><input id="remclose" type="checkbox" data-f="remclose" ${R.close?'checked':''} style="width:22px;height:22px;flex:none"></div>
+  ${hasN&&perm==='default'?`<div class="addf"><button type="button" class="btn" data-a="remperm">Allow notifications</button><button type="button" class="btn ghost" data-a="remtest">Test</button></div>`:`<div class="addf"><button type="button" class="btn ghost" data-a="remtest">Send a test reminder</button></div>`}
+  ${nTxt?`<p class="mute" style="font-size:13px;margin:6px 0 0">${nTxt}</p>`:''}
+  <p class="mute" style="font-size:13px;margin:8px 0 0">${R.on?(ls==='on'?'On: reminders follow Orlando time.':'On: they start on '+DAYS[0][1]+', following Orlando time.'):'Off.'} Phones only let a web app alert you while it’s open or recently used. For alerts that always arrive, add them to your calendar:</p>
+  <div class="addf"><button type="button" class="btn ghost" data-a="remics">Add ${esc(DAYS[di][1])} to calendar</button><button type="button" class="btn ghost" data-a="remicsall">Whole trip</button></div>
+  <p id="remmsg" class="mute" style="font-size:13.5px;margin:6px 0 0" aria-live="polite"></p>
+  ${L.length?`<details style="margin-top:8px"><summary class="mute" style="font-size:13.5px;cursor:pointer">${L.length} reminder${L.length>1?'s':''} for ${esc(DAYS[di][1])}</summary>${L.map(x=>`<div class="sp"><span><b class="nw">${fmt(x.at)}</b> ${esc(x.title)}</span></div>`).join('')}</details>`:''}</div>`}
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;
+ if(a==='remx'){const el=$('#remtoast');if(el)el.classList.remove('open')}
+ if(a==='remgo'){e.preventDefault();location.hash='more';setTimeout(()=>{const c=$('#remcard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})},60)}
+ if(a==='remperm'){try{await Notification.requestPermission()}catch(x){}render()}
+ if(a==='remtest'){const x={k:'test',title:'Test reminder',body:'This is how reminders will look during the trip.'};remToast(x);remNotify(x)}
+ if(a==='remics')remDownload(false);
+ if(a==='remicsall')remDownload(true);
+});
+document.addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f||!f.startsWith('rem'))return;e.stopImmediatePropagation();
+ const R=remSet(),el=e.target;if(f==='remon')R.on=el.checked;if(f==='remlead')R.lead=+el.value;if(f==='remleave')R.leave=el.checked;if(f==='remstops')R.stops=el.checked;if(f==='remclose')R.close=el.checked;
+ S.rem=R;if(f==='remon'&&R.on&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(()=>render()).catch(()=>{});render();remCheck()},true);
+remStart();
+// ==== reminders:end
 // ==== transport:start (build11)
 const HOTEL={n:"Universal's Endless Summer Resort – Dockside Inn and Suites",a:'7125 Universal Blvd, Orlando, FL 32819',ll:[28.4571,-81.4686]};
 // g: resort | idrive | further. m: modes shown as chips. ll: approximate, for distance only.
@@ -1034,12 +1117,13 @@ const TRIPS=[
 const TGRP=[['all','All'],['resort','Resort bus'],['idrive','I-Drive'],['further','Further']];
 const tMiles=ll=>{const R=3958.8,r=x=>x*Math.PI/180,a=Math.sin(r(ll[0]-HOTEL.ll[0])/2)**2+Math.cos(r(HOTEL.ll[0]))*Math.cos(r(ll[0]))*Math.sin(r(ll[1]-HOTEL.ll[1])/2)**2;return 2*R*Math.asin(Math.sqrt(a))};
 const tDir=x=>`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(HOTEL.n+', '+HOTEL.a)}&destination=${encodeURIComponent(x.dest)}&travelmode=${x.m[0]==='Taxi'?'driving':'transit'}`;
+function leaveBy(di){const P=ps(di),p=P[0]&&P[0][0];if(!p||!PARKS[p])return null;const epa=S.set&&S.set.epa!==false,open=PH(p,di)[0]-(epa?60:0),bus=p==='epic'?25:30;return{p,open,leave:open-bus-10,first:open-60}}
 function tLeave(di){
  const d=DAYS[di],P=ps(di),p=P[0]&&P[0][0];if(!p||!PARKS[p])return '';
- const epa=S.set&&S.set.epa!==false,open=PARKS[p].open-(epa?60:0),bus=p==='epic'?25:30,leave=open-bus-10,first=open-60;
+ const epa=S.set&&S.set.epa!==false,{open,leave,first}=leaveBy(di);
  return `<div class="card"><h2>${esc(d[1])}: ${esc(PARKS[p].name)}</h2>
   <div class="row" style="align-items:flex-end;margin-top:4px"><span><span class="mute" style="font-size:13px">Leave the hotel by about</span><br><b class="fig2">${fmt(leave)}</b></span><span class="mute nw" style="font-size:13.5px;text-align:right">${epa?'Early entry':'Opens'} ${fmt(open)}<br>First bus about ${fmt(first)}</span></div>
-  <p class="mute" style="font-size:13px;margin:8px 0 0">${p==='epic'?'Dedicated Epic bus, 15 to 25 minutes.':'Resort bus to CityWalk, 10 to 20 minutes, then about 10 minutes’ walk.'} Allows 10 minutes for the queue at the stop. Estimate: check the bus times at the hotel desk.</p></div>`}
+  <p class="mute" style="font-size:13px;margin:8px 0 0">${p==='epic'?'Dedicated Epic bus, 15 to 25 minutes.':'Resort bus to CityWalk, 10 to 20 minutes, then about 10 minutes’ walk.'} Allows 10 minutes for the queue at the stop. Estimate: check the bus times at the hotel desk. <a href="#more" data-a="remgo">Reminders ›</a></p></div>`}
 function viewTransport(){
  const g=S.tf||'all',list=TRIPS.filter(x=>g==='all'||x.g===g);
  const card=x=>{const mi=tMiles(x.ll);return `<div class="card rc"><div class="row"><b style="font:600 17px/1.2 Outfit,sans-serif">${esc(x.n)}</b><span class="mute nw" style="font-size:13px">${Math.max(0.1,Math.round(mi*10)/10)} mi</span></div>
@@ -1092,7 +1176,7 @@ function render(){
  save();
 }
 let timer=null;
-function setPlay(on){if(timer){clearInterval(timer);timer=null}$('#playb').textContent=on?'❚❚':'▶';$('#playb').setAttribute('aria-label',on?'Pause demo clock':'Play demo clock');if(on)timer=setInterval(()=>{if(S.clock>=1380){setPlay(false);return}S.clock+=5;render()},450)}
+function setPlay(on){if(timer){clearInterval(timer);timer=null}$('#playb').textContent=on?'❚❚':'▶';$('#playb').setAttribute('aria-label',on?'Pause demo clock':'Play demo clock');if(on)timer=setInterval(()=>{if(S.clock>=1435){setPlay(false);return}S.clock+=5;render()},450)}
 function openModal(pre){pre=pre||{};$('#sc').innerHTML=allCats().map(c=>`<option>${esc(c)}</option>`).join('');const m=S.clock;$('#sc').value=pre.cat||(m<630?'Breakfast':m<900?'Lunch':m>=1020?'Dinner':'Snacks and drinks');$('#sa').value=pre.amt||'';$('#sw').value=pre.where||'';$('#modal').classList.add('open');$('#sa').focus()}
 const closeModal=()=>$('#modal').classList.remove('open');
 document.addEventListener('click',e=>{
@@ -1150,7 +1234,7 @@ document.addEventListener('change',e=>{
   if(f==='pph'&&cur[1]&&v){const[h,m]=v.split(':').map(Number);S.pp[di]=[[cur[0][0],0],[cur[1][0],Math.max(480,Math.min(1200,h*60+m))]]}
   if(f==='cmp')S.cmp=v;
   if(f==='mustadd'&&v){(S.must[di]||(S.must[di]=[])).push(v);planDay();return}
-  if(f==='itt'&&v){const it=S.it[di].find(x=>x.id===el.dataset.id);const[h,m]=v.split(':').map(Number);if(it)it.t=h*60+m}
+  if(f==='itt'&&v){const it=S.it[di].find(x=>x.id===el.dataset.id);if(it)it.t=tIn(v)}
   if(f==='dfpark')S.df.park=v;
   if(f==='dftype')S.df.type=v;
   if(f==='dfmax')S.df.max=+v;
@@ -1179,7 +1263,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('submit',e=>{
  e.preventDefault();const di=S.day;
  if(e.target.id==='spendf'){const amt=parseFloat($('#sa').value);if(!(amt>0))return;(S.ex[di]||(S.ex[di]=[])).push({id:uid(),cat:$('#sc').value,where:$('#sw').value.trim(),amt:Math.round(amt*100)/100,t:S.clock,q:!!S.offline});closeModal();render()}
- if(e.target.id==='addf2'){const[h,mi]=($('#at2').value||'12:00').split(':').map(Number);const rid=$('#ar2')?.value;const name=$('#an2').value.trim();if(!rid&&!name)return;(S.it[di]||(S.it[di]=[])).push(rid?{id:uid(),t:h*60+mi,type:'ride',title:SHORT[rid],ride:rid,done:false}:{id:uid(),t:h*60+mi,type:$('#ay2').value,title:name,ride:null,done:false});render()}
+ if(e.target.id==='addf2'){const tv=tIn($('#at2').value||'12:00'),h=Math.floor(tv/60),mi=tv%60;const rid=$('#ar2')?.value;const name=$('#an2').value.trim();if(!rid&&!name)return;(S.it[di]||(S.it[di]=[])).push(rid?{id:uid(),t:h*60+mi,type:'ride',title:SHORT[rid],ride:rid,done:false}:{id:uid(),t:h*60+mi,type:$('#ay2').value,title:name,ride:null,done:false});render()}
  if(e.target.id==='addf'){const[h,mi]=($('#at').value||'12:00').split(':').map(Number);const name=$('#an').value.trim();if(!name)return;(S.it[di]||(S.it[di]=[])).push({id:uid(),t:h*60+mi,type:$('#ay').value,title:name,ride:null,done:false});render();const n=$('#an');if(n)n.focus()}
 });
 window.addEventListener('hashchange',render);

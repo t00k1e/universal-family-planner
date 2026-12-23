@@ -16,8 +16,8 @@ import pathlib, re, zipfile
 
 SRC = pathlib.Path(__file__).resolve().parent
 APP = SRC.parent
-VERSION = 22
-DATE = '20 Dec 2026'
+VERSION = 24
+DATE = '22 Dec 2026'
 CACHE = f'fhp-v{VERSION}'
 
 def rep(s, a, b):
@@ -48,7 +48,7 @@ js = rep(js, OLD_ABOUT + " Waits are estimates", NEW_ABOUT)
 HANDLER = (" if(a==='chkupd'){const m=$('#updmsg');const say=s=>{if(m)m.textContent=s};"
            "if(!('serviceWorker' in navigator)){say('Updates come in when the app opens with signal.');return}"
            "if(!navigator.onLine){say('No signal. Try again when you are online.');return}"
-           "say('Checking…');try{const r=await navigator.serviceWorker.getRegistration();"
+           "if(window.__updReady){say('A new version has downloaded. Reloading…');setTimeout(()=>location.reload(),600);return}say('Checking…');try{const r=await navigator.serviceWorker.getRegistration();"
            "if(!r){location.reload();return}await r.update();"
            "if(r.installing||r.waiting){window.__updReload=true;say('Downloading the new version. The app will reload by itself.')}"
            "else say('You have the latest version ('+APP_VERSION+').')}"
@@ -57,7 +57,8 @@ js = rep(js, " if(a==='install'&&deferredInstall)", HANDLER + " if(a==='install'
 
 # 4. Reload once the new service worker takes over, only after the button was pressed.
 OLD_REG = "if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}"
-NEW_REG = OLD_REG + "\nif('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('controllerchange',()=>{if(window.__updReload){window.__updReload=false;location.reload()}})}"
+# A new version can also take over in the background (the browser checks when the app opens); the page keeps the old code until it reloads, so the button reloads then.
+NEW_REG = OLD_REG + "\nif('serviceWorker' in navigator){let hadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(window.__updReload){window.__updReload=false;location.reload();return}\n // A new version took over in the background (the browser checks when the app opens): this page still runs the old code until it reloads.\n if(hadCtl)window.__updReady=true;hadCtl=true})}"
 js = rep(js, OLD_REG, NEW_REG)
 
 # 5. Sidebar footer (wide screens): small version line.

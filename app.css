@@ -573,3 +573,11 @@ tbody tr.sel{box-shadow:inset 2px 0 0 var(--sea2)}
 /* transport (build11) */
 .tpm{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .tpm span{font-size:12px;font-weight:600;background:var(--soft);color:var(--ink);border-radius:99px;padding:2px 9px}
+
+/* build13: park hours editor and reminder toast */
+.hrs{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.hrr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0}
+.hrr input[type=time]{width:auto;min-width:6.5em}
+.lnk{background:none;border:0;padding:0;color:var(--sea2);font:inherit;text-decoration:underline;cursor:pointer;min-height:0}
+.remtoast{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:60;display:none;gap:12px;align-items:center;justify-content:space-between;background:var(--bg);color:var(--ink);border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.18);max-width:520px;margin:0 auto}
+.remtoast.open{display:flex}
