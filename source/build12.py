@@ -16,8 +16,8 @@ import pathlib, re, zipfile
 
 SRC = pathlib.Path(__file__).resolve().parent
 APP = SRC.parent
-VERSION = 24
-DATE = '22 Dec 2026'
+VERSION = 25
+DATE = '23 Dec 2026'
 CACHE = f'fhp-v{VERSION}'
 
 def rep(s, a, b):

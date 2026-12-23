@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='24',APP_DATE='22 Dec 2026'; // build12: keep in step with CACHE in sw.js
+const APP_VERSION='25',APP_DATE='23 Dec 2026'; // build12: keep in step with CACHE in sw.js
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=m=>{m=((m%1440)+1440)%1440;return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
 const usd=n=>{const r=Math.round(n);return(r<0?'-$':'$')+Math.abs(r).toLocaleString('en-US')};
@@ -725,12 +725,15 @@ function orlandoNow(){
 }
 const tripIdx=d=>DAYS.findIndex(x=>x[0]===d);
 const daysToTrip=()=>{const n=orlandoNow();return Math.round((Date.parse(DAYS[0][0])-Date.parse(n.date))/864e5)};
-function liveState(){if(!S.live)return 'demo';const n=orlandoNow(),i=tripIdx(n.date);return i<0?(n.date<DAYS[0][0]?'before':'after'):'on'}
+function liveNow(){const n=orlandoNow();let di=tripIdx(n.date),min=n.min;
+ if(n.min<300){const pi=tripIdx(addDay(n.date,-1));if(pi>=0){const P=ps(pi),lc=P.length?PH(P[P.length-1][0],pi)[1]:0;if(lc>1440&&n.min+1440<=lc+30){di=pi;min=n.min+1440}}}
+ return{di,min,date:n.date}}
+function liveState(){if(!S.live)return 'demo';const n=liveNow(),i=n.di;return i<0?(n.date<DAYS[0][0]?'before':'after'):'on'}
 function syncLive(){
  if(liveState()!=='on')return false;
- const n=orlandoNow();
- if(S.follow!==false)S.day=tripIdx(n.date);
- S.clock=Math.max(420,Math.min(1435,n.min-n.min%5));
+ const n=liveNow();
+ if(S.follow!==false)S.day=n.di;
+ S.clock=Math.max(420,Math.min(n.min>=1440?1560:1435,n.min-n.min%5));
  return true;
 }
 let deferredInstall=null;
@@ -1014,11 +1017,11 @@ function remToast(x){let el=$('#remtoast');if(!el){document.body.insertAdjacentH
  el.innerHTML=`<span><b>${esc(x.title)}</b><br><span class="mute">${esc(x.body)}</span></span><button type="button" class="btn ghost" data-a="remx">OK</button>`;el.classList.add('open');if(navigator.vibrate)try{navigator.vibrate([120,80,120])}catch(e){}}
 async function remNotify(x){if(!('Notification' in window)||Notification.permission!=='granted')return;
  try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();const o={body:x.body,tag:x.k,icon:'icons/icon-192.png',badge:'icons/icon-192.png'};if(r)await r.showNotification(x.title,o);else new Notification(x.title,o)}catch(e){}}
-function remCheck(){const R=remSet();if(!R.on||liveState()!=='on')return;const n=orlandoNow(),di=tripIdx(n.date);if(di<0)return;
+function remCheck(){const R=remSet();if(!R.on||liveState()!=='on')return;const n=liveNow(),di=n.di;if(di<0)return;
  S.remDone=S.remDone||{};const key=DAYS[di][0];const done=S.remDone[key]||(S.remDone[key]=[]);let fired=false;
  // Only reminders that came due in the last 10 minutes, so opening the app late doesn't replay the whole morning.
  for(const x of remList(di)){if(x.at<=n.min&&x.at>n.min-10&&!done.includes(x.k)){done.push(x.k);remToast(x);remNotify(x);fired=true;break}}
- for(const k in S.remDone)if(k<addDay(n.date,-2))delete S.remDone[k];
+ for(const k in S.remDone)if(k<addDay(n.date,-3))delete S.remDone[k];
  if(fired)save()}
 function remStart(){if(remTimer)clearInterval(remTimer);remTimer=setInterval(remCheck,20000);remCheck()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)remCheck()});
@@ -1032,7 +1035,7 @@ function remICS(days){const R=remSet(),now=icsT(Date.now()),L=['BEGIN:VCALENDAR'
  for(const di of days){const iso=DAYS[di][0];for(const x of remList(di)){const s=orlUTC(iso,x.t),dur=x.k==='leave'||x.k.startsWith('close')?10:x.k.startsWith('it:')?30:10,lead=x.t-x.at;
   L.push('BEGIN:VEVENT','UID:'+icsE(iso+'-'+x.k.replace(/:/g,'-'))+'@family-holiday-planner','DTSTAMP:'+now,'DTSTART:'+icsT(s),'DTEND:'+icsT(s+dur*6e4),'SUMMARY:'+icsE(x.title),'DESCRIPTION:'+icsE(x.body),
    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsE(x.title),'TRIGGER:-PT'+lead+'M','END:VALARM','END:VEVENT');n++}}
- L.push('END:VCALENDAR');return{txt:L.join('\r\n')+'\r\n',n}}
+ L.push('END:VCALENDAR');const fold=l=>{const o=[];while(l.length>74){o.push(l.slice(0,74));l=' '+l.slice(74)}o.push(l);return o.join('\r\n')};return{txt:L.map(fold).join('\r\n')+'\r\n',n}}
 function remDownload(all){const days=all?DAYS.map((_,i)=>i).filter(i=>ps(i).length||items(i).length):[S.day];const{txt,n}=remICS(days);const m=$('#remmsg');
  if(!n){if(m)m.textContent='Nothing to add: '+(all?'no park days or plans yet.':'this day has no park or plan yet.');return}
  const name=all?'holiday-reminders.ics':'holiday-day'+(S.day+1)+'.ics',blob=new Blob([txt],{type:'text/calendar'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);

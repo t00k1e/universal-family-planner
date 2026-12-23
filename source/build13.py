@@ -17,6 +17,8 @@ def rep(s, a, b):
 
 
 js = (APP / 'app.js').read_text()
+# Version 24 had a fixed 23:55 cap here; put it back to the original so the change below applies.
+js = js.replace("S.clock=Math.max(420,Math.min(1435,n.min-n.min%5));", "S.clock=Math.max(420,Math.min(1380,n.min-n.min%5));")
 
 # ---------- 1. Park hours ----------
 # Times can now run past midnight (Islands and Studios close at 1 am on New Year's Eve), so fmt wraps at 24 h.
@@ -57,7 +59,7 @@ R = [
      "const di=S.day,o=420,c=Math.max(1320,...Object.keys(PARKS).map(p=>PH(p,di)[1])),M={l:36,r:64,t:12,b:24};"),
     # Demo clock reaches 23:55 (was 23:00).
     ("value=\"${fmt(Math.min(1380,S.clock+60)).padStart(5,'0')}\"", "value=\"${fmt(Math.min(1435,S.clock+60)).padStart(5,'0')}\""),
-    ("S.clock=Math.max(420,Math.min(1380,n.min-n.min%5));", "S.clock=Math.max(420,Math.min(1435,n.min-n.min%5));"),
+    ("S.clock=Math.max(420,Math.min(1380,n.min-n.min%5));", "S.clock=Math.max(420,Math.min(n.min>=1440?1560:1435,n.min-n.min%5));"),
     ('<input id="clockm" type="range" min="420" max="1380"', '<input id="clockm" type="range" min="420" max="1435"'),
     ("if(S.clock>=1380){setPlay(false);return}", "if(S.clock>=1435){setPlay(false);return}"),
     # Typed times after midnight stay on the same day.
@@ -174,6 +176,25 @@ js = rep(js, '  <div class="card"><h2>Add to your home screen</h2>${inst}',
          '  ${remCard()}\n  <div class="card"><h2>Add to your home screen</h2>${inst}')
 # New trip dates and Reset clear reminders already sent.
 js = rep(js, "S.obs={};S.olog=[];S.t3={};", "S.obs={};S.olog=[];S.t3={};S.hrs={};S.remDone={};")
+
+# ---------- 3. Late nights (fixed 23 Dec) ----------
+# After midnight on a late-close night (1 am on New Year's Eve) the trip day is still the evening before:
+# the app, the clock and the reminders stay on it until 30 minutes after the last park closes.
+LIVE = """function liveNow(){const n=orlandoNow();let di=tripIdx(n.date),min=n.min;
+ if(n.min<300){const pi=tripIdx(addDay(n.date,-1));if(pi>=0){const P=ps(pi),lc=P.length?PH(P[P.length-1][0],pi)[1]:0;if(lc>1440&&n.min+1440<=lc+30){di=pi;min=n.min+1440}}}
+ return{di,min,date:n.date}}
+"""
+js = rep(js, "function liveState(){if(!S.live)return 'demo';const n=orlandoNow(),i=tripIdx(n.date);return i<0?(n.date<DAYS[0][0]?'before':'after'):'on'}",
+         LIVE + "function liveState(){if(!S.live)return 'demo';const n=liveNow(),i=n.di;return i<0?(n.date<DAYS[0][0]?'before':'after'):'on'}")
+js = rep(js, " const n=orlandoNow();\n if(S.follow!==false)S.day=tripIdx(n.date);\n",
+         " const n=liveNow();\n if(S.follow!==false)S.day=n.di;\n")
+js = rep(js, "function remCheck(){const R=remSet();if(!R.on||liveState()!=='on')return;const n=orlandoNow(),di=tripIdx(n.date);if(di<0)return;",
+         "function remCheck(){const R=remSet();if(!R.on||liveState()!=='on')return;const n=liveNow(),di=n.di;if(di<0)return;")
+js = rep(js, "for(const k in S.remDone)if(k<addDay(n.date,-2))delete S.remDone[k];",
+         "for(const k in S.remDone)if(k<addDay(n.date,-3))delete S.remDone[k];")
+# Calendar files: fold lines over 75 characters, as the calendar format requires.
+js = rep(js, " L.push('END:VCALENDAR');return{txt:L.join('\\r\\n')+'\\r\\n',n}}",
+         " L.push('END:VCALENDAR');const fold=l=>{const o=[];while(l.length>74){o.push(l.slice(0,74));l=' '+l.slice(74)}o.push(l);return o.join('\\r\\n')};return{txt:L.map(fold).join('\\r\\n')+'\\r\\n',n}}")
 
 (APP / 'app.js').write_text(js)
 
